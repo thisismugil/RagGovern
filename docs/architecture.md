@@ -1,0 +1,75 @@
+# Static architecture and extension contracts
+
+The CLI and Python SDK enter through `RAGGuard`. A scan produces one `Snapshot` and passes it to the assessment engine. Inspection stops at the snapshot. All locations are project-relative and Python line numbers are one-based and inclusive.
+
+```mermaid
+flowchart LR
+    CLI --> SDK[RAGGuard]
+    App[Python caller] --> SDK
+    Policy[Validated Settings] --> SDK
+    SDK --> Scanner
+    Scanner --> Inventory[ProjectInventory]
+    Scanner --> Graph[ArchitectureGraph]
+    Scanner --> Observations
+    Inventory --> Snapshot
+    Graph --> Snapshot
+    Observations --> Snapshot
+    Snapshot --> Engine[StaticAssessment]
+    Rules[RuleRegistry] --> Engine
+    Engine --> Run[AssessmentRun]
+    Run --> Exporter
+```
+
+## How evidence is produced
+
+1. Discovery enumerates regular files in sorted order, prunes protected paths and checks file identity before reading. An inventory entry records discovery even when the file exceeds a parsing limit. Diagnostics identify gaps. Documentation and Dockerfiles are inventoried by name.
+2. Manifest readers inspect project dependency tables, requirement lines, setup.cfg options and selected lockfile package tables. YAML, TOML and JSON readers recognize provider declarations and settings under named sections such as `retrieval` and `generation`. A declaration gives evidence of possible use.
+3. The Python visitor resolves direct imports, aliases, simple assignments and literal keyword arguments. It handles recognized nested option dictionaries and tracks lexical scopes. Calls that consume another detected call's result produce a directed edge, from producer to consumer. A receiver edge represents a method call on a detected component. Separate configuration sections remain independent until there is evidence of wiring.
+4. Each rule evaluates relevant observations or components, counts assessed and unresolved sites, and returns one result. A diagnostic or unknown component prevents a clean pass for the built-in rules. Positive local evidence can establish a pass for the specific criterion in the rule catalog.
+5. Reports retain the inventory, architecture, result per rule and summary. The same input and policy produce the same report. Source locations can change while fingerprints remain stable. A fingerprint hashes the rule ID, relative path and a site anchor. The anchor uses scope, symbol and occurrence within that scope. Moving a file, renaming a symbol or inserting an earlier identical call can change its identity.
+
+## Reading the graph
+
+A confirmed component has a recognized, qualified technology symbol at a call site. An inferred component has a recognized local naming pattern or configuration section. An unknown component preserves a qualified, unclassified call in a recognized technology namespace. Other unsupported expressions may yield no component. An import confirms an import statement in source. A dependency record alone is inferred. Each technology record retains its own evidence and confidence.
+
+`configured` lists recognized keyword names even when their values are expressions. `properties` contains the subset with statically resolved, exportable values. For example, `top_k=choose_limit()` records the setting without guessing its value. A declaration's incoming edges identify observed dependencies. The graph can describe possible wiring in code paths that never run.
+
+## Public extension contracts
+
+The structural protocols live in `ragguard.adapters`. Application code supplies trusted objects to the SDK. A plugin can be a small class with the methods shown below.
+
+| Contract | Method | Integration point |
+|---|---|---|
+| Scanner | `discover(settings) -> Snapshot` | Inject with `RAGGuard(scanner=...)` to contribute evidence. |
+| Rule | `info: RuleInfo` and `evaluate(snapshot, override) -> RuleResult` | Supply an iterable through `rules=`. IDs must be unique across built-ins and extensions. |
+| AssessmentEngine | `assess(snapshot, settings) -> AssessmentRun` | Inject through `engine=` to assess existing evidence. |
+| ReportExporter | `render(run) -> str` | Inject through `exporter=` for SDK file output, or call directly. |
+| RuntimeAdapter | `snapshot() -> Snapshot` | A future host can explicitly obtain evidence and pass it to an engine. |
+
+For example, a caller can compose one built-in rule into a deployment-specific engine.
+
+```python
+from ragguard import RAGGuard
+from ragguard.core import StaticAssessment
+from ragguard.rules import RuleRegistry, builtin_rules
+
+registry = RuleRegistry(r for r in builtin_rules() if r.info.id == "RG007")
+guard = RAGGuard(engine=StaticAssessment(registry))
+run = guard.scan("examples/custom")
+```
+
+## Stage 2 handoff
+
+Start with a versioned fixture containing sanitized query IDs, retrieved document IDs, ranks and expected relevant IDs. Define its provenance and a sibling evidence model before extending the snapshot schema. Implement an opt-in adapter for that fixture, then one offline retrieval evaluation through an assessment engine. Test a known score, an empty retrieval, absent labels and an unavailable adapter. Re-run the Stage 1 suite and compare static output on all three examples.
+
+| Future module | Initial boundary |
+|---|---|
+| Evaluation | Consume labeled retrieval observations and record metric units, dataset identity and missing labels. |
+| Security | Add passive checks over sanitized evidence through the existing rule interface. |
+| Risk | Consume findings, confidence and explicitly supplied deployment context. |
+| Governance | Map rule evidence to a versioned control catalog. |
+| Assurance | Track evidence provenance, review decisions and assessment coverage. |
+| Recommendations | Derive remediations from findings, including evidence and rule identity. |
+| Reporting | Render the existing run via a report exporter. |
+
+Keep adapters in optional extras once a real integration requires them. Version new serialized fields and exercise older fixtures when changing contracts.

@@ -1,0 +1,342 @@
+{
+  "$defs": {
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_file_bytes": {
+          "default": 512000,
+          "exclusiveMinimum": 0,
+          "maximum": 4000000,
+          "title": "Max File Bytes",
+          "type": "integer"
+        },
+        "max_total_bytes": {
+          "default": 32000000,
+          "exclusiveMinimum": 0,
+          "maximum": 256000000,
+          "title": "Max Total Bytes",
+          "type": "integer"
+        },
+        "max_files": {
+          "default": 4000,
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "title": "Max Files",
+          "type": "integer"
+        },
+        "max_entries": {
+          "default": 40000,
+          "exclusiveMinimum": 0,
+          "maximum": 500000,
+          "title": "Max Entries",
+          "type": "integer"
+        },
+        "max_nodes": {
+          "default": 30000,
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "title": "Max Nodes",
+          "type": "integer"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "LogSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "default": "WARNING",
+          "enum": [
+            "WARNING",
+            "INFO",
+            "DEBUG"
+          ],
+          "title": "Level",
+          "type": "string"
+        }
+      },
+      "title": "LogSettings",
+      "type": "object"
+    },
+    "Profile": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "include": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Include"
+        },
+        "exclude": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exclude"
+        },
+        "enabled_rules": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabled Rules"
+        },
+        "disabled_rules": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disabled Rules"
+        },
+        "severity_threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overrides": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/RuleOverride"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Overrides"
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Limits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "logging": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LogSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output"
+        }
+      },
+      "title": "Profile",
+      "type": "object"
+    },
+    "RuleOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        }
+      },
+      "title": "RuleOverride",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "default": ".",
+      "format": "path",
+      "title": "Project",
+      "type": "string"
+    },
+    "include": {
+      "default": [
+        "**/*"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "title": "Include",
+      "type": "array"
+    },
+    "exclude": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Exclude",
+      "type": "array"
+    },
+    "enabled_rules": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Enabled Rules"
+    },
+    "disabled_rules": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Disabled Rules",
+      "type": "array"
+    },
+    "severity_threshold": {
+      "$ref": "#/$defs/Severity",
+      "default": "high"
+    },
+    "overrides": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RuleOverride"
+      },
+      "title": "Overrides",
+      "type": "object"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "logging": {
+      "$ref": "#/$defs/LogSettings"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "profiles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Profile"
+      },
+      "title": "Profiles",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "Config",
+  "type": "object"
+}

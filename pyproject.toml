@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "RagGovern"
+version = "0.1.0"
+description = "Local, evidence-backed static assessment for RAG projects"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.9,<3", "typer>=0.16,<1", "rich>=13,<16", "PyYAML>=6,<7"]
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9", "mypy>=1.13", "types-PyYAML", "build>=1.2", "hatchling>=1.25"]
+langchain = ["langchain-openai", "langchain-text-splitters", "langchain-community", "faiss-cpu"]
+llamaindex = ["llama-index-core"]
+[project.scripts]
+ragguard = "ragguard.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ragguard"]
+[tool.hatch.build.targets.wheel.force-include]
+"schemas/ragguard-v1.json" = "ragguard/schemas/ragguard-v1.json"
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/examples", "/docs", "/schemas", "/benchmarks", "/README.md", "/LICENSE", "/pyproject.toml"]
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["tests/fixtures", "examples", ".cache"]
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
