@@ -90,6 +90,7 @@ class RAGComponent(Model):
     properties: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
     configured: list[str] = Field(default_factory=list)
     guarded: bool = False
+    usage: Literal["setup", "operation", "declared"] = "setup"
 
 
 class Relationship(Model):
@@ -97,11 +98,21 @@ class Relationship(Model):
     target: str
     relation: Literal["argument", "receiver", "configuration"]
     evidence: Evidence
+    content_input: bool = False
+    via: Evidence | None = None
+
+
+class Grounding(Model):
+    status: Literal["traced", "declared", "partial", "not_observed"] = "not_observed"
+    traced_generators: list[str] = Field(default_factory=list)
+    declared_generators: list[str] = Field(default_factory=list)
+    example_path: list[str] = Field(default_factory=list)
 
 
 class ArchitectureGraph(Model):
     components: list[RAGComponent]
     relationships: list[Relationship]
+    grounding: Grounding = Field(default_factory=Grounding)
     limitation: str = "Static evidence describes possible wiring. Runtime behavior may differ."
 
     def mermaid(self) -> str:

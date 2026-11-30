@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "RagGovern"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local, evidence-backed static assessment for RAG projects"
 readme = "README.md"
 license = "MIT"
@@ -23,6 +23,7 @@ ragguard = "ragguard.cli:app"
 packages = ["src/ragguard"]
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/ragguard-v1.json" = "ragguard/schemas/ragguard-v1.json"
+"schemas/pipeline-v1.json" = "ragguard/schemas/pipeline-v1.json"
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/examples", "/docs", "/schemas", "/benchmarks", "/README.md", "/LICENSE", "/pyproject.toml"]
 [tool.ruff]

@@ -54,7 +54,7 @@ GROUPS: MappingProxyType[Kind, str] = MappingProxyType(
         "chunking": "RecursiveCharacterTextSplitter CharacterTextSplitter SentenceSplitter TokenTextSplitter DocumentSplitter chunk_text split_documents",
         "embedding": "OpenAIEmbeddings HuggingFaceEmbeddings OpenAIEmbedding HuggingFaceEmbedding SentenceTransformer OllamaEmbeddings embed_documents embed_text",
         "vector_store": "FAISS Chroma PersistentClient Pinecone PineconeVectorStore QdrantClient QdrantVectorStore WeaviateVectorStore PGVector VectorStoreIndex InMemoryDocumentStore",
-        "retriever": "as_retriever VectorIndexRetriever retrieve similarity_search query_points search_documents retrieve_documents InMemoryBM25Retriever",
+        "retriever": "as_retriever VectorIndexRetriever retrieve similarity_search query_points search_documents retrieve_documents InMemoryBM25Retriever get_relevant_documents get_top_n hybrid_search",
         "metadata_filter": "MetadataFilter MetadataFilters FieldCondition Filter filter_metadata",
         "reranker": "CrossEncoderReranker SentenceTransformerRerank TransformersSimilarityRanker rerank",
         "prompt": "PromptTemplate ChatPromptTemplate PromptBuilder build_prompt",

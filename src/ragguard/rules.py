@@ -137,7 +137,7 @@ def observed(kind: Literal["yaml_load", "logging"]) -> Callable[[Snapshot, int],
                         "issue",
                         "Unsafe YAML loader selected."
                         if kind == "yaml_load"
-                        else "Log arguments contain a sensitive identifier or literal.",
+                        else "Log arguments may expose credentials, retrieved content or prompt data.",
                         "confirmed" if kind == "yaml_load" else "suspected",
                     )
                 elif kind == "yaml_load":
@@ -200,11 +200,33 @@ def explicit(s: Snapshot, limit: int) -> Iterable[Check]:
                 )
 
 
+def grounding(s: Snapshot, limit: int) -> Iterable[Check]:
+    components = s.architecture.components
+    if not any(c.kind == "retriever" for c in components):
+        return
+    linked = set(s.architecture.grounding.traced_generators)
+    for c in components:
+        if c.kind != "generation":
+            continue
+        if c.id in linked:
+            yield check(c, "pass")
+        elif c.usage == "operation":
+            yield check(
+                c,
+                "issue",
+                "Retrieval is present, but retrieved content could not be traced to this generation input.",
+                "manual_review",
+            )
+        else:
+            yield check(c, "unknown")
+
+
 @dataclass(frozen=True)
 class StaticRule:
     info: RuleInfo
     detector: Callable[[Snapshot, int], Iterable[Check]]
     default_limit: int = 0
+    requires_python: bool = False
 
     def evaluate(self, snapshot: Snapshot, override: RuleOverride) -> RuleResult:
         checks = list(self.detector(snapshot, override.limit or self.default_limit))
@@ -217,6 +239,8 @@ class StaticRule:
         partial = bool(
             snapshot.inventory.diagnostics
             or any(c.kind == "unknown" for c in snapshot.architecture.components)
+            or self.requires_python
+            and not any(f.kind == "python" for f in snapshot.inventory.files)
         )
         if findings:
             status = Status.failed
@@ -251,6 +275,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
         detector: Callable[[Snapshot, int], Iterable[Check]],
         limit: int = 0,
         refs: tuple[str, ...] = (),
+        requires_python: bool = False,
     ) -> StaticRule:
         return StaticRule(
             RuleInfo(
@@ -267,6 +292,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             ),
             detector,
             limit,
+            requires_python,
         )
 
     return (
@@ -344,6 +370,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             "Model changes may require a code release.",
             "Move identifiers to versioned deployment settings where appropriate.",
             models,
+            requires_python=True,
         ),
         rule(
             "RG007",
@@ -357,6 +384,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             "Use yaml.safe_load or SafeLoader for untrusted YAML.",
             observed("yaml_load"),
             refs=("https://pyyaml.org/wiki/PyYAMLDocumentation",),
+            requires_python=True,
         ),
         rule(
             "RG008",
@@ -369,6 +397,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             "Backend failures may propagate to users.",
             "Handle expected exceptions at a suitable application boundary.",
             guarded,
+            requires_python=True,
         ),
         rule(
             "RG009",
@@ -377,10 +406,11 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             Severity.high,
             "medium",
             "Identify logging of sensitive inputs.",
-            "Match logging arguments containing sensitive identifiers or recognized credentials.",
+            "Check logging arguments for retrieved content, prompt data, sensitive identifiers or recognized credentials.",
             "Logs may retain user documents or secrets.",
             "Log identifiers and aggregate counts. Redact private content before logging.",
             observed("logging"),
+            requires_python=True,
         ),
         rule(
             "RG010",
@@ -393,6 +423,7 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             "Users may be unable to trace an answer to its sources.",
             "Carry document identifiers into answer citations and validate them.",
             citations,
+            requires_python=True,
         ),
         rule(
             "RG011",
@@ -405,6 +436,19 @@ def builtin_rules() -> tuple[StaticRule, ...]:
             "Changing dependency defaults may alter behavior.",
             "Pin settings explicitly or record the defaults relied upon.",
             explicit,
+        ),
+        rule(
+            "RG012",
+            "Retrieval-to-generation wiring",
+            "grounding",
+            Severity.low,
+            "medium",
+            "Trace retrieved content to generation inputs.",
+            "Follow content arguments through prompt assembly, filtering and reranking.",
+            "A generated answer can omit the retrieved evidence.",
+            "Inspect the generator input and verify the retrieved passages reach it.",
+            grounding,
+            refs=("https://arxiv.org/abs/2005.11401",),
         ),
     )
 

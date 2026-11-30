@@ -1,6 +1,6 @@
 # Static rule catalog
 
-The catalog ships eleven checks. A rule's confidence describes its static signal. Each finding also carries a classification, source evidence, impact, remediation and fingerprint.
+The catalog ships twelve checks. A rule's confidence describes its static signal. Each finding also carries a classification, source evidence, impact, remediation and fingerprint.
 
 Policy limits use tokens for RG003, the splitter's native size unit for RG004, and number of results for RG005. Tune them to the project's retrieval and cost requirements.
 
@@ -80,7 +80,7 @@ Backend failures may propagate to users. Handle expected exceptions at a suitabl
 
 Privacy · high severity · medium confidence
 
-Identify logging of sensitive inputs. Match logging arguments containing sensitive identifiers or recognized credentials.
+Check logging arguments for retrieved content, prompt data, sensitive identifiers and recognized credentials.
 
 Logs may retain user documents or secrets. Log identifiers and aggregate counts. Redact private content before logging.
 
@@ -99,3 +99,9 @@ Configuration · low severity · medium confidence
 Review implicit model and retrieval settings. Check for explicit model selection or retrieval count/threshold keywords.
 
 Changing dependency defaults may alter behavior. Pin settings explicitly or record the defaults relied upon.
+
+## RG012 · Retrieval-to-generation wiring
+
+Grounding · low severity · medium confidence
+
+When retrieval is present, check each recognized generation operation for a content path from retrieval. An unresolved generation input produces a manual-review finding. Setup calls and owner-declared wiring alone leave the check unassessed. A pass establishes static argument flow. Answer faithfulness requires separate evaluation.

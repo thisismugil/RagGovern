@@ -28,6 +28,8 @@ profiles:
 | Setting | Meaning and defaults |
 |---|---|
 | project | Local project directory, default `.`. |
+| role_bindings | Map an exact resolved Python callable name to a component role. Bind only operations you understand. Each match requires a call site. |
+| architecture_file | Optional JSON declaration, relative to the selected project root. Both inspect and scan accept a CLI override through `--architecture`. The file must pass ordinary discovery exclusions and limits. |
 | include, exclude | Case-sensitive patterns on slash-separated relative paths. Prefix `**/` also permits a root-level match. Wildcards use Python fnmatch semantics, so `*` can span separators. Exclusion takes precedence. |
 | enabled_rules, disabled_rules | Optional allowlist and denylist of IDs. The default enables all built-ins. Unknown IDs in the selected policy fail validation. |
 | severity_threshold | Lowest severity that produces exit 1. Ordered levels are low, medium, high and critical. Default high. |

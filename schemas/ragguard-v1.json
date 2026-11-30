@@ -75,6 +75,57 @@
           "default": null,
           "title": "Project"
         },
+        "architecture_file": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Architecture File"
+        },
+        "role_bindings": {
+          "anyOf": [
+            {
+              "patternProperties": {
+                "^[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*$": {
+                  "enum": [
+                    "loader",
+                    "preprocessing",
+                    "chunking",
+                    "embedding",
+                    "vector_store",
+                    "retriever",
+                    "metadata_filter",
+                    "reranker",
+                    "prompt",
+                    "context",
+                    "generation",
+                    "output_parser",
+                    "citation",
+                    "cache",
+                    "monitoring",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "propertyNames": {
+                "maxLength": 256
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role Bindings"
+        },
         "include": {
           "anyOf": [
             {
@@ -249,6 +300,49 @@
       "format": "path",
       "title": "Project",
       "type": "string"
+    },
+    "architecture_file": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Architecture File"
+    },
+    "role_bindings": {
+      "patternProperties": {
+        "^[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*$": {
+          "enum": [
+            "loader",
+            "preprocessing",
+            "chunking",
+            "embedding",
+            "vector_store",
+            "retriever",
+            "metadata_filter",
+            "reranker",
+            "prompt",
+            "context",
+            "generation",
+            "output_parser",
+            "citation",
+            "cache",
+            "monitoring",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 256
+      },
+      "title": "Role Bindings",
+      "type": "object"
     },
     "include": {
       "default": [

@@ -23,6 +23,9 @@ ConfigOption = Annotated[
     Path | None, typer.Option("--config", "-c", help="Operator configuration file")
 ]
 ProfileOption = Annotated[str | None, typer.Option("--profile")]
+ArchitectureOption = Annotated[
+    Path | None, typer.Option("--architecture", help="Project-relative portable pipeline JSON file")
+]
 
 
 class Format(StrEnum):
@@ -65,11 +68,17 @@ def service(
     project: Path | None = None,
     severity: Severity | None = None,
     output: Path | None = None,
+    architecture: Path | None = None,
 ) -> RAGGuard:
     if config is None and Path("ragguard.yaml").is_file():
         config = Path("ragguard.yaml")
     return RAGGuard.from_config(
-        config, profile=profile, project=project, severity_threshold=severity, output=output
+        config,
+        profile=profile,
+        project=project,
+        severity_threshold=severity,
+        output=output,
+        architecture_file=architecture,
     )
 
 
@@ -130,14 +139,16 @@ def scan(
     profile: ProfileOption = None,
     severity_threshold: Severity | None = None,
     output: Path | None = None,
+    architecture: ArchitectureOption = None,
     format: Format = Format.text,
 ) -> None:
     """Assess source and configuration using the selected policy."""
     with boundary(format):
-        run = service(config, profile, project, severity_threshold, output).scan()
+        run = service(config, profile, project, severity_threshold, output, architecture).scan()
         if format == Format.json:
             typer.echo(run.model_dump_json(indent=2))
         else:
+            typer.echo(f"Retrieval-to-generation wiring: {run.architecture.grounding.status}")
             table(
                 "Static findings",
                 ("Rule", "Severity", "Location", "Finding"),
@@ -169,16 +180,22 @@ def inspect(
     project: PathArg = None,
     config: ConfigOption = None,
     profile: ProfileOption = None,
+    architecture: ArchitectureOption = None,
     format: InspectFormat = InspectFormat.text,
 ) -> None:
     """Display component inventory and static relationships."""
     with boundary(format):
-        snapshot = service(config, profile, project).inspect()
+        snapshot = service(config, profile, project, architecture=architecture).inspect()
         if format == InspectFormat.json:
             typer.echo(snapshot.model_dump_json(indent=2))
         elif format == InspectFormat.mermaid:
             typer.echo(snapshot.architecture.mermaid())
         else:
+            grounding = snapshot.architecture.grounding
+            typer.echo(f"Retrieval-to-generation wiring: {grounding.status}")
+            if grounding.example_path:
+                nodes = {c.id: c for c in snapshot.architecture.components}
+                typer.echo(" -> ".join(nodes[key].name for key in grounding.example_path))
             table(
                 "Static architecture",
                 ("Kind", "Name", "Evidence", "Location"),

@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "ContentFlow": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "ContentFlow",
+      "type": "object"
+    },
+    "Stage": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "loader",
+            "preprocessing",
+            "chunking",
+            "embedding",
+            "vector_store",
+            "retriever",
+            "metadata_filter",
+            "reranker",
+            "prompt",
+            "context",
+            "generation",
+            "output_parser",
+            "citation",
+            "cache",
+            "monitoring",
+            "unknown"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "settings": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Settings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ],
+      "title": "Stage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "stages": {
+      "items": {
+        "$ref": "#/$defs/Stage"
+      },
+      "minItems": 1,
+      "title": "Stages",
+      "type": "array"
+    },
+    "content_flows": {
+      "items": {
+        "$ref": "#/$defs/ContentFlow"
+      },
+      "title": "Content Flows",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "stages",
+    "content_flows"
+  ],
+  "title": "PipelineDeclaration",
+  "type": "object"
+}

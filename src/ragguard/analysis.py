@@ -7,8 +7,9 @@ import re
 import tokenize
 import warnings
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from pathlib import PurePosixPath
 
 from .catalog import PROPERTIES, SYMBOLS, technologies
 from .evidence import credential_field, digest, evidence, identifier, model_name
@@ -47,8 +48,8 @@ def parse_python(data: bytes, max_nodes: int) -> ast.Module:
 def safe_value(key: str, value: object) -> tuple[bool, Scalar]:
     if value is None:
         return True, None
-    if key in {"model", "embedding_model"} and isinstance(value, str):
-        return True, model_name(value)
+    if key in {"model", "embedding_model"}:
+        return (True, model_name(value)) if isinstance(value, str) else (False, None)
     if type(value) in (float, int) and isinstance(value, (int, float)):
         if abs(value) <= 10**18 and math.isfinite(value):
             return True, value
@@ -62,8 +63,15 @@ def env_name(value: object) -> str | None:
 
 
 class SourceAnalyzer(ast.NodeVisitor):
-    def __init__(self, file: str) -> None:
+    def __init__(self, file: str, roles: Mapping[str, Kind] | None = None) -> None:
         self.file = file
+        self.roles = roles or {}
+        self.origins: dict[str, tuple[str, ...]] = {}
+        self.kinds: dict[str, Kind] = {}
+        parts = PurePosixPath(file).with_suffix("").parts
+        self.module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+        self.returns: dict[str, str] = {}
+        self.external_calls: dict[str, tuple[str, Evidence]] = {}
         self.components: list[RAGComponent] = []
         self.edges: list[Relationship] = []
         self.tech: list[Technology] = []
@@ -108,15 +116,23 @@ class SourceAnalyzer(ast.NodeVisitor):
             self.record_import(item.name, node.lineno)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        if node.module and not node.level:
-            for item in node.names:
-                name = node.module + "." + item.name
-                self.alias[item.asname or item.name] = name
+        prefix = node.module or ""
+        if node.level:
+            parents = PurePosixPath(self.file).parent.parts
+            if node.level > len(parents):
+                return
+            prefix = ".".join((*parents[: len(parents) - node.level + 1], prefix)).rstrip(".")
+        for item in node.names:
+            name = prefix + "." + item.name
+            self.alias[item.asname or item.name] = name
+            if not node.level:
                 self.record_import(name, node.lineno)
 
     @contextmanager
     def nested(self, name: str) -> Iterator[None]:
         saved = self.scope, self.alias, self.bindings, self.constants, self.guard
+        outer_origins = self.origins
+        self.origins = self.origins.copy()
         self.scope = self.scope + "." + identifier(name)
         self.alias, self.bindings, self.constants = (
             self.alias.copy(),
@@ -127,15 +143,34 @@ class SourceAnalyzer(ast.NodeVisitor):
         try:
             yield
         finally:
+            self.origins = outer_origins
             self.scope, self.alias, self.bindings, self.constants, self.guard = saved
 
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        module_level = self.scope == "<module>"
         with self.nested(node.name):
             for arg in ast.walk(node.args):
                 if isinstance(arg, ast.arg):
                     self.bind(arg.arg, None)
             for stmt in node.body:
                 self.visit(stmt)
+            last = node.body[-1]
+            if module_level:
+                key = self.module + "." + node.name
+                self.returns.pop(key, None)
+                if (
+                    not node.decorator_list
+                    and isinstance(last, ast.Return)
+                    and last.value
+                    and all(
+                        isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.Expr))
+                        for stmt in node.body[:-1]
+                    )
+                ):
+                    value = last.value.value if isinstance(last.value, ast.Await) else last.value
+                    origin = self.producer(value)
+                    if origin and self.kinds.get(origin) == "retriever":
+                        self.returns[key] = origin
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
@@ -143,13 +178,16 @@ class SourceAnalyzer(ast.NodeVisitor):
         # Both paths are possible. A post-branch binding needs agreement.
         self.visit(node.test)
         before = self.alias.copy(), self.bindings.copy(), self.constants.copy()
+        prior_origins = self.origins.copy()
         for stmt in node.body:
             self.visit(stmt)
         taken = self.alias, self.bindings, self.constants
+        taken_origins, self.origins = self.origins, prior_origins
         self.alias, self.bindings, self.constants = before
         for stmt in node.orelse:
             self.visit(stmt)
         self.alias = {k: v for k, v in self.alias.items() if taken[0].get(k) == v}
+        self.origins = {k: v for k, v in self.origins.items() if taken_origins.get(k) == v}
         self.bindings = {k: v for k, v in self.bindings.items() if taken[1].get(k) == v}
         self.constants = {k: v for k, v in self.constants.items() if taken[2].get(k) is v}
 
@@ -173,6 +211,10 @@ class SourceAnalyzer(ast.NodeVisitor):
         return self.constants.get(expr.id, expr) if isinstance(expr, ast.Name) else expr
 
     def bind(self, target: str, value: ast.expr | None) -> None:
+        origins = tuple(dict.fromkeys(self.inputs(value))) if value else ()
+        self.origins.pop(target, None)
+        if origins:
+            self.origins[target] = origins
         origin = self.producer(value)
         literal = self.resolve(value) if value else None
         alias = self.symbol(value) if isinstance(value, (ast.Attribute, ast.Name)) else ""
@@ -237,14 +279,111 @@ class SourceAnalyzer(ast.NodeVisitor):
             yield key, expr
 
     def inputs(self, expr: ast.expr) -> Iterator[str]:
-        if origin := self.producer(expr):
+        if isinstance(expr, ast.Name):
+            yield from self.origins.get(expr.id, ())
+        elif origin := self.producer(expr):
             yield origin
         elif isinstance(expr, (ast.List, ast.Tuple, ast.Set)):
             for child in expr.elts:
                 yield from self.inputs(child)
         elif isinstance(expr, ast.Dict):
-            for child in expr.values:
-                yield from self.inputs(child)
+            for key, child in zip(expr.keys, expr.values, strict=True):
+                if isinstance(key, ast.Constant) and key.value in {
+                    "content",
+                    "text",
+                    "messages",
+                    "context",
+                    "documents",
+                }:
+                    yield from self.inputs(child)
+        elif isinstance(expr, (ast.Await, ast.FormattedValue)):
+            yield from self.inputs(expr.value)
+        elif isinstance(expr, ast.JoinedStr):
+            for part in expr.values:
+                yield from self.inputs(part)
+        elif isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add):
+            yield from self.inputs(expr.left)
+            yield from self.inputs(expr.right)
+        elif isinstance(expr, ast.Attribute) and expr.attr in {
+            "page_content",
+            "text",
+            "documents",
+            "content",
+        }:
+            yield from self.inputs(expr.value)
+        elif isinstance(expr, ast.Subscript) and isinstance(expr.slice, ast.Constant):
+            field = expr.slice.value
+            if (
+                isinstance(field, int) or field in {"text", "documents", "page_content", "content"}
+            ) and self.producer(expr.value):
+                yield from self.inputs(expr.value)
+        elif isinstance(expr, (ast.GeneratorExp, ast.ListComp)) and len(expr.generators) == 1:
+            loop = expr.generators[0]
+            item = expr.elt
+            if (
+                isinstance(item, ast.Subscript)
+                and isinstance(item.slice, ast.Constant)
+                and item.slice.value in {"text", "page_content", "content"}
+            ):
+                item = item.value
+            elif isinstance(item, ast.Attribute) and item.attr in {
+                "text",
+                "page_content",
+                "content",
+            }:
+                item = item.value
+            if (
+                isinstance(loop.target, ast.Name)
+                and isinstance(item, ast.Name)
+                and item.id == loop.target.id
+            ):
+                yield from self.inputs(loop.iter)
+        elif isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute):
+            if (
+                isinstance(expr.func.value, ast.Constant)
+                and isinstance(expr.func.value.value, str)
+                and expr.func.attr == "join"
+                and len(expr.args) == 1
+            ):
+                yield from self.inputs(expr.args[0])
+
+    def context_expression(self, expr: ast.expr, operation: str) -> None:
+        sources = sorted(
+            {
+                source
+                for source in self.inputs(expr)
+                if self.kinds.get(source)
+                in {"retriever", "context", "metadata_filter", "reranker", "preprocessing"}
+            }
+        )
+        if not sources:
+            return
+        node_id = self.anchor(operation)
+        ev = evidence(self.file, operation, expr.lineno, expr.end_lineno)
+        self.produced[expr] = node_id
+        self.kinds[node_id] = "context"
+        self.components.append(
+            RAGComponent(
+                id=node_id,
+                kind="context",
+                name=operation,
+                usage="operation",
+                detection="inferred",
+                confidence="medium",
+                scope=self.scope,
+                evidence=ev,
+            )
+        )
+        self.edges.extend(
+            Relationship(
+                source=source, target=node_id, relation="argument", content_input=True, evidence=ev
+            )
+            for source in sources
+        )
+
+    def visit_JoinedStr(self, node: ast.JoinedStr) -> None:
+        self.generic_visit(node)
+        self.context_expression(node, "string interpolation")
 
     def visit_Call(self, node: ast.Call) -> None:
         self.generic_visit(node)
@@ -303,6 +442,11 @@ class SourceAnalyzer(ast.NodeVisitor):
                 and identifier(n.value) != n.value[:160]
                 for n in ast.walk(node)
             )
+            sensitive |= any(
+                self.kinds.get(origin) in {"retriever", "context", "prompt"}
+                for arg in [*node.args, *(kw.value for kw in node.keywords)]
+                for origin in self.inputs(arg)
+            )
             self.observations.append(
                 Observation(
                     kind="logging",
@@ -332,11 +476,46 @@ class SourceAnalyzer(ast.NodeVisitor):
         if name.endswith(".embeddings.create"):
             kind = "embedding"
         known_technology = technologies(name)
+        keys = {kw.arg for kw in node.keywords}
+        receiver = self.producer(node.func.value) if isinstance(node.func, ast.Attribute) else None
+        receiver_kind = self.kinds.get(receiver) if receiver else None
+        mapped = self.roles.get(name)
+        if mapped:
+            kind = mapped
+            ev = evidence(
+                self.file,
+                "Call matches configured role: " + identifier(name),
+                node.lineno,
+                node.end_lineno,
+            )
+        elif receiver_kind in {"retriever", "generation"} and short in {"invoke", "ainvoke"}:
+            kind = receiver_kind
+        elif receiver_kind == "vector_store" and short in {"search", "query"}:
+            kind = "retriever"
+        elif {"query_embeddings", "n_results"} <= keys or {"query_vector", "limit"} <= keys:
+            kind = "retriever"
+        elif {"messages", "model"} <= keys:
+            kind = "generation"
         if not kind and not known_technology:
+            if short == "join":
+                self.context_expression(node, "string join")
+            else:
+                root = node.func
+                while isinstance(root, ast.Attribute):
+                    root = root.value
+                if isinstance(root, ast.Name) and root.id in self.alias:
+                    # Resolve after discovery so declaration order and file order are irrelevant.
+                    ref = self.anchor("imported:" + name)
+                    self.external_calls[ref] = (name, ev)
+                    self.produced[node] = ref
             return
         status_kind: Kind = kind or "unknown"
         component_id = self.anchor(name)
         self.produced[node] = component_id
+        self.kinds[component_id] = status_kind
+        operation = mapped is not None or (
+            short[:1].islower() and not short.startswith(("as_", "from_"))
+        )
         configured: set[str] = set()
         properties: dict[str, Scalar] = {}
         for kw in node.keywords:
@@ -347,6 +526,8 @@ class SourceAnalyzer(ast.NodeVisitor):
                 ):
                     configured.add("dynamic_options")
             for key, expr in self.pairs(kw.arg, kw.value):
+                if status_kind == "retriever" and key in {"limit", "top_n"}:
+                    key = "top_k"
                 if key in PROPERTIES:
                     prop = PROPERTIES[key]
                     configured.add(prop)
@@ -369,24 +550,46 @@ class SourceAnalyzer(ast.NodeVisitor):
                 id=component_id,
                 name=identifier(name),
                 kind=status_kind,
+                usage="operation" if operation else "setup",
                 scope=self.scope,
                 detection="unknown"
                 if not kind
                 else "confirmed"
-                if known_technology
+                if known_technology and not mapped
                 else "inferred",
-                confidence="low" if not kind else "high" if known_technology else "medium",
+                confidence="low"
+                if not kind
+                else "high"
+                if known_technology and not mapped
+                else "medium",
                 evidence=ev,
                 configured=sorted(configured),
                 properties=properties,
                 guarded=bool(self.guard),
             )
         )
-        for arg in [*node.args, *(kw.value for kw in node.keywords)]:
+        arguments = [(arg, i == 0) for i, arg in enumerate(node.args)]
+        content_keys = {
+            "messages",
+            "prompt",
+            "contents",
+            "input",
+            "context",
+            "documents",
+            "docs",
+            "passages",
+            "text",
+        }
+        arguments.extend((kw.value, kw.arg in content_keys) for kw in node.keywords)
+        for arg, is_content in arguments:
             for source in self.inputs(arg):
                 self.edges.append(
                     Relationship(
-                        source=source, target=component_id, relation="argument", evidence=ev
+                        source=source,
+                        target=component_id,
+                        relation="argument",
+                        evidence=ev,
+                        content_input=is_content,
                     )
                 )
         if isinstance(node.func, ast.Attribute) and (receiver := self.producer(node.func.value)):

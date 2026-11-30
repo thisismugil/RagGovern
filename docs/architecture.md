@@ -30,6 +30,8 @@ flowchart LR
 
 ## Reading the graph
 
+The `grounding` field summarizes retrieval-to-generation content paths. Edges that contribute to these paths carry `content_input`. A simple imported retrieval helper can supply an additional call-site location in `via`. An explicit portable declaration can describe content flows between services. [Pipeline integration and evidence semantics](pipeline-assessment.md)
+
 A confirmed component has a recognized, qualified technology symbol at a call site. An inferred component has a recognized local naming pattern or configuration section. An unknown component preserves a qualified, unclassified call in a recognized technology namespace. Other unsupported expressions may yield no component. An import confirms an import statement in source. A dependency record alone is inferred. Each technology record retains its own evidence and confidence.
 
 `configured` lists recognized keyword names even when their values are expressions. `properties` contains the subset with statically resolved, exportable values. For example, `top_k=choose_limit()` records the setting without guessing its value. A declaration's incoming edges identify observed dependencies. The graph can describe possible wiring in code paths that never run.

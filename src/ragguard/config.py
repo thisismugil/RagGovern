@@ -2,13 +2,15 @@ import os
 from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import yaml
 from pydantic import Field, ValidationError, model_validator
 
 from .exceptions import ConfigurationError
-from .models import Model, Severity
+from .models import Kind, Model, Severity
+
+CallableName = Annotated[str, Field(pattern=r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$", max_length=256)]
 
 
 class Limits(Model):
@@ -30,6 +32,8 @@ class LogSettings(Model):
 
 class Settings(Model):
     project: Path = Path(".")
+    architecture_file: Path | None = None
+    role_bindings: dict[CallableName, Kind] = Field(default_factory=dict)
     include: tuple[str, ...] = ("**/*",)
     exclude: tuple[str, ...] = ()
     enabled_rules: tuple[str, ...] | None = None
@@ -43,6 +47,8 @@ class Settings(Model):
 
 class Profile(Model):
     project: Path | None = None
+    architecture_file: Path | None = None
+    role_bindings: dict[CallableName, Kind] | None = None
     include: tuple[str, ...] | None = None
     exclude: tuple[str, ...] | None = None
     enabled_rules: tuple[str, ...] | None = None

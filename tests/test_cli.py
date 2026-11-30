@@ -18,7 +18,7 @@ def test_lifecycle(monkeypatch, tmp_path):
     result = runner.invoke(app, ["config", "validate", "--format", "json"])
     assert result.exit_code == 0 and json.loads(result.stdout)["valid"]
     result = runner.invoke(app, ["rules", "--format", "json"])
-    assert len(json.loads(result.stdout)) == 11
+    assert len(json.loads(result.stdout)) == 12
     result = runner.invoke(
         app, ["inspect", str(ROOT / "examples/llamaindex"), "--format", "mermaid"]
     )

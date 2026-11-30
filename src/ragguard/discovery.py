@@ -23,6 +23,7 @@ from .models import (
     Snapshot,
     Technology,
 )
+from .pipeline import PipelineDeclaration, assess_grounding
 
 _BLOCKED = frozenset(
     {
@@ -131,6 +132,14 @@ class StaticScanner:
         total = entries = 0
         halted = False
         pending = [root]
+        returned: dict[str, str] = {}
+        imports: dict[str, tuple[str, Evidence]] = {}
+        manifest = settings.architecture_file
+        if manifest is not None and (
+            manifest.anchor or ".." in manifest.parts or manifest.suffix.lower() != ".json"
+        ):
+            raise ConfigurationError("architecture_file must select a project-relative JSON file.")
+        read_manifest = False
         output = settings.output.absolute() if settings.output else None
         while pending and not halted:
             directory = pending.pop()
@@ -200,28 +209,29 @@ class StaticScanner:
                     if len(data) != st.st_size or b"\0" in data:
                         diagnostics.append(evidence(rel, "Binary or changed file skipped"))
                         continue
-                    if kind == "python":
+                    if manifest is not None and child.relative_to(root) == manifest:
+                        try:
+                            declared = PipelineDeclaration.model_validate_json(data)
+                            stages, flows = declared.inventory(rel, limits.max_nodes)
+                        except ValueError:
+                            raise ConfigurationError(
+                                "Invalid architecture file. Check stage IDs, roles, settings and content flow references against the pipeline schema."
+                            ) from None
+                        components.extend(stages)
+                        edges.extend(flows)
+                        read_manifest = True
+                    elif kind == "python":
                         tree = parse_python(data, limits.max_nodes)
-                        analyzer = SourceAnalyzer(rel)
+                        analyzer = SourceAnalyzer(rel, settings.role_bindings)
                         analyzer.visit(tree)
+                        returned.update(analyzer.returns)
+                        imports.update(analyzer.external_calls)
                         components.extend(analyzer.components)
                         edges.extend(analyzer.edges)
                         observations.extend(analyzer.observations)
                         secrets.extend(analyzer.secret_references)
                         tech.extend(analyzer.tech)
                         env.update(analyzer.env)
-                        kinds = {c.kind for c in analyzer.components if c.detection == "inferred"}
-                        if "retriever" in kinds and "generation" in kinds:
-                            tech.append(
-                                Technology(
-                                    name="Custom Python RAG",
-                                    confidence="medium",
-                                    detection="inferred",
-                                    evidence=evidence(
-                                        rel, "Retrieval and generation calls in one module"
-                                    ),
-                                )
-                            )
                     else:
                         t, c, refs, secret_refs = metadata(
                             rel, data.decode("utf-8-sig"), kind == "manifest", limits.max_nodes
@@ -230,6 +240,8 @@ class StaticScanner:
                         components.extend(c)
                         env.update(refs)
                         secrets.extend(secret_refs)
+                except ConfigurationError:
+                    raise
                 except (
                     tokenize.TokenError,
                     ValueError,
@@ -249,10 +261,40 @@ class StaticScanner:
                         )
                     )
             pending.extend(reversed(subdirs))
-        graph = ArchitectureGraph(
-            components=components,
-            relationships=list({(e.source, e.target, e.relation): e for e in edges}.values()),
+        if manifest is not None and not read_manifest:
+            raise ConfigurationError(
+                "The architecture file was missing, excluded or outside the scan limits."
+            )
+        resolved_edges = []
+        for edge in edges:
+            if edge.source in imports:
+                symbol, call_site = imports[edge.source]
+                if symbol not in returned:
+                    continue
+                edge = edge.model_copy(update={"source": returned[symbol], "via": call_site})
+            resolved_edges.append(edge)
+        edges = list(
+            {
+                (e.source, e.target, e.relation, e.content_input, e.via): e for e in resolved_edges
+            }.values()
         )
+        grounding = assess_grounding(components, edges)
+        graph = ArchitectureGraph(components=components, relationships=edges, grounding=grounding)
+        traced = set(grounding.traced_generators)
+        for component in components:
+            if component.id in traced and component.detection == "inferred":
+                tech.append(
+                    Technology(
+                        name="Custom Python RAG",
+                        confidence="medium",
+                        detection="inferred",
+                        evidence=evidence(
+                            component.evidence.file,
+                            "Retrieved content reaches a generation input",
+                            component.evidence.line,
+                        ),
+                    )
+                )
         inv = ProjectInventory(
             files=files,
             technologies=tech,
