@@ -1,21 +1,36 @@
 # RagGovern
 
-RagGovern inventories RAG projects and checks their static configuration locally. It parses source as data and attaches source evidence to every finding. Install the release with `python -m pip install RagGovern`. The Python import and console command are both `ragguard`.
+RagGovern is a local inspection and policy-checking tool for retrieval-augmented generation (RAG) applications. A RAG application retrieves information from a knowledge source and supplies it to a model to help answer a question. RagGovern reads your project's Python source, dependency files and configuration to identify those steps and trace how retrieved content reaches the model.
+
+Its 12 built-in rules look for issues such as missing request timeouts, unusually large retrieval limits, and logging that may expose retrieved documents. Each finding includes its rule, source location, supporting evidence and suggested action. The scanner reads project files without starting your application or calling a model. Measuring answer quality requires a running system and an evaluation dataset.
+
+## Install and run
+
+Install the `RagGovern` distribution with Python 3.11 or later. The CLI command and Python import are both named `ragguard`. From your application's root directory, run:
+
+```console
+python -m pip install --upgrade RagGovern
+python -P -m ragguard scan .
+```
+
+The module command uses the same Python interpreter as the installation. It also works on Windows systems where Application Control blocks the generated `ragguard.exe` launcher.
 
 ## Assess your own project
 
-Point the CLI at your application root. Source files can live anywhere within the included tree. From the application directory, run:
+Use `inspect` to see which components the scanner recognized and where it found them. Use `scan --format json` to send the complete assessment to a CI job. Both commands accept a project directory, so the application can use its own folder layout.
 
 ```console
-ragguard inspect .
-ragguard scan . --format json
+python -P -m ragguard inspect .
+python -P -m ragguard scan . --format json
 ```
 
-Run `ragguard scan .` for a terminal summary with files analyzed, component and finding counts, framework, vector database, embedding model and generation model. Repeated findings appear together with their first source location. **Review** marks checks that need human judgment. The JSON report includes every individual finding and its underlying severity.
+The terminal report shows how many files were analyzed, which components were identified and which rules produced findings. Repeated findings appear with their first source location. **Review** marks a finding that needs human judgment. For example, a retrieval limit may be set by a service outside the repository.
+
+**Read the findings count together with the rule outcomes.** A scan can find a vector database dependency while the retrieval implementation and model settings remain unresolved. If the report shows `0` findings and `12 unassessed`, the scanner lacked the evidence to reach a conclusion on any of its 12 rules. A technology labeled **Not identified in scanned files** may still be present at runtime.
 
 Look at `architecture.grounding` to see whether RagGovern traced retrieved content into generation. The report includes a path of component IDs that you can look up for filenames and lines. A partial result identifies visible components whose connection still needs evidence. Assembly-only projects and independently deployed services commonly produce partial results.
 
-For custom Python APIs, bind qualified call names to roles in your policy. For a system built in another language or spread across services, supply a portable JSON description of its stages, settings and content flows with `ragguard scan . --architecture topology.json`. Declared settings can trigger policy findings. Runtime grounding and answer quality require additional evidence. [Integration examples and coverage](docs/pipeline-assessment.md)
+For custom Python APIs, use `role_bindings` in `ragguard.yaml` to map call names to roles such as `retriever` or `generation`. For a system built in another language or spread across services, supply a JSON description of its stages, settings and content flows with `ragguard scan . --architecture topology.json`. The report identifies owner-declared connections separately from paths traced in Python. [Integration examples and coverage](docs/pipeline-assessment.md)
 
 ## Develop locally
 

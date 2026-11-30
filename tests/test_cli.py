@@ -107,4 +107,17 @@ def test_stack_requires_role_evidence(tmp_path, monkeypatch):
     assert "Framework LangChain (inferred)" in lines
     assert "Vector database ChromaDB (inferred)" in lines
     assert "Embedding model Hugging Face" in lines
-    assert "Generation model Unknown" in lines
+    assert "Generation model Not identified in scanned files" in lines
+
+
+def test_zero_findings_with_no_evaluable_rules(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "service.py").write_text(
+        "from pgvector.asyncpg import register_vector\nregister_vector(connection)\n",
+        encoding="utf-8",
+    )
+    report = runner.invoke(app, ["scan", "."])
+    assert report.exit_code == 0
+    assert "Insufficient evidence to assess any rule." in report.stdout
+    assert "12 unassessed" in report.stdout
+    assert "did not identify a retrieval or generation step" in report.stdout

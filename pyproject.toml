@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "RagGovern"
-version = "0.2.1"
-description = "Local, evidence-backed static assessment for RAG projects"
+version = "0.2.2"
+description = "Inspect retrieval-augmented generation (RAG) pipelines and flag configuration, reliability and privacy risks from local source files."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

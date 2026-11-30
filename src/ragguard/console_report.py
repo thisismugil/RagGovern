@@ -8,7 +8,17 @@ from rich.table import Table
 from rich.text import Text
 
 from .catalog import FRAMEWORKS, MODEL_PROVIDERS, VECTOR_DATABASES, technologies
-from .models import AssessmentRun, Finding, Kind, Severity
+from .models import AssessmentRun, Finding, Grounding, Kind, Severity, Status
+
+
+def describe_grounding(grounding: Grounding) -> str:
+    return {
+        "traced": "The scanner traced retrieved content to at least one generation input in the code.",
+        "declared": "The supplied architecture file describes a path from retrieval to generation.",
+        "partial": "The scanner found pipeline components but could not trace retrieved content to a generation input.",
+        "not_observed": "The scan did not identify a retrieval or generation step in the available evidence.",
+    }[grounding.status]
+
 
 # A framework import can identify a wrapper even when the provider SDK is absent.
 _WRAPPERS = MappingProxyType(
@@ -42,7 +52,7 @@ def technology_names(run: AssessmentRun, category: frozenset[str]) -> str:
     for name, confirmed in sorted(detected.items()):
         label = "ChromaDB" if name == "Chroma" else name
         labels.append(label if confirmed else f"{label} (inferred)")
-    return ", ".join(labels) or "Unknown"
+    return ", ".join(labels) or "Not identified in scanned files"
 
 
 def model_names(run: AssessmentRun, role: Kind) -> str:
@@ -70,7 +80,7 @@ def model_names(run: AssessmentRun, role: Kind) -> str:
     for family, models in sorted(families.items()):
         names = ", ".join(sorted(models))
         labels.append(f"{family} ({names})" if family and names else family or names)
-    return ", ".join(labels) or "Unknown"
+    return ", ".join(labels) or "Not identified in scanned files"
 
 
 def headline(finding: Finding) -> str:
@@ -146,13 +156,32 @@ def render_scan(run: AssessmentRun) -> None:
         )
     if groups:
         console.print(findings)
+    elif run.results and all(r.status == Status.not_assessed for r in run.results):
+        console.print("Insufficient evidence to assess any rule.")
+    elif run.results and all(r.status == Status.skipped for r in run.results):
+        console.print("All rules were disabled for this scan.")
     else:
         console.print("No findings reported.")
     console.print()
-    coverage = "incomplete" if run.summary.incomplete else "complete"
-    console.print(
-        f"Retrieval-to-generation wiring: {run.architecture.grounding.status}   Coverage: {coverage}"
-    )
+    console.print(describe_grounding(run.architecture.grounding))
+    outcomes = {
+        Status.passed: "passed",
+        Status.failed: "with findings",
+        Status.not_assessed: "unassessed",
+        Status.not_applicable: "inapplicable",
+        Status.skipped: "skipped",
+        Status.error: "with errors",
+    }
+    counts = [
+        f"{run.summary.counts.get(status)} {label}"
+        for status, label in outcomes.items()
+        if run.summary.counts.get(status)
+    ]
+    console.print("Rule outcomes: " + (", ".join(counts) or "no rules"))
+    if run.summary.incomplete:
+        console.print(
+            "Coverage: incomplete. Run inspect on the same project to see the component evidence."
+        )
     for d in run.inventory.diagnostics:
         console.print(Text(f"{d.file}  {d.signal}"))
     for r in run.results:

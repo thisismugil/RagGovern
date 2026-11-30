@@ -12,7 +12,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import RAGGuard, __version__
-from .console_report import render_scan
+from .console_report import describe_grounding, render_scan
 from .exceptions import ConfigurationError
 from .models import Severity, Status
 
@@ -173,7 +173,7 @@ def inspect(
             typer.echo(snapshot.architecture.mermaid())
         else:
             grounding = snapshot.architecture.grounding
-            typer.echo(f"Retrieval-to-generation wiring: {grounding.status}")
+            typer.echo(describe_grounding(grounding))
             if grounding.example_path:
                 nodes = {c.id: c for c in snapshot.architecture.components}
                 typer.echo(" -> ".join(nodes[key].name for key in grounding.example_path))
