@@ -60,13 +60,32 @@ guard = RAGGuard(engine=StaticAssessment(registry))
 run = guard.scan("examples/custom")
 ```
 
-## Stage 2 handoff
+## Runtime evaluation
 
-Start with a versioned fixture containing sanitized query IDs, retrieved document IDs, ranks and expected relevant IDs. Define its provenance and a sibling evidence model before extending the snapshot schema. Implement an opt-in adapter for that fixture, then one offline retrieval evaluation through an assessment engine. Test a known score, an empty retrieval, absent labels and an unavailable adapter. Re-run the Stage 1 suite and compare static output on all three examples.
+The evaluation CLI and `RAGGuard.evaluate` share `EvaluationRunner`. Static assessment and runtime execution have independent policies. Live adapters receive only the query, public case ID and requested filters. Reference answers and relevance labels remain on the evaluator side.
+
+```mermaid
+flowchart LR
+    Suite --> Runner[EvaluationRunner]
+    Dataset --> Runner
+    Runner --> Ledger[Rate, cost and request limits]
+    Ledger --> Adapter[Trace or authorized runtime client]
+    Adapter --> Response[Normalized observation]
+    Response --> Metrics
+    Dataset --> Metrics
+    Metrics --> Provider[Optional budgeted judge or embeddings]
+    Metrics --> Report[Case scores and aggregates]
+    Provider --> Report
+    Baseline --> Compare
+    Report --> Compare
+    Compare --> Gates[CI thresholds and regression gates]
+```
+
+Composed runtime clients implement `execute(request, repeat)`. Judge and embedding plugins implement `complete(system, data)` and `embed(texts)`. Each plugin receives an explicit SDK registration and revision. The existing static snapshot adapter contract remains available. [Evaluation policy and evidence](evaluation.md)
 
 | Future module | Initial boundary |
 |---|---|
-| Evaluation | Consume labeled retrieval observations and record metric units, dataset identity and missing labels. |
+| Evaluation extensions | Add versioned rubrics and framework adapters backed by contract tests and known observations. |
 | Security | Add passive checks over sanitized evidence through the existing rule interface. |
 | Risk | Consume findings, confidence and explicitly supplied deployment context. |
 | Governance | Map rule evidence to a versioned control catalog. |

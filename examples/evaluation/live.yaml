@@ -1,0 +1,8 @@
+version: 1
+dataset: held-out.json
+split: held_out
+adapter: {kind: python, target: "handbook.py:answer", revision: handbook-1}
+metrics: [recall_at_k, exact_match, citation_correctness, latency_ms]
+k: 1
+thresholds: {recall_at_k: 1, exact_match: 1}
+budget: {concurrency: 1, max_requests: 5}

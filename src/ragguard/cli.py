@@ -1,8 +1,6 @@
 """Presentation layer only. Exit codes: 0 complete, 1 threshold, 2 input, 3 internal."""
 
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -12,13 +10,15 @@ from rich.console import Console
 from rich.table import Table
 
 from . import RAGGuard, __version__
+from .cli_common import Format, boundary
 from .console_report import describe_grounding, render_scan
-from .exceptions import ConfigurationError
+from .evaluation.cli import install_commands
 from .models import Severity, Status
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
 config_app = typer.Typer(no_args_is_help=True)
 app.add_typer(config_app, name="config")
+install_commands(app)
 PathArg = Annotated[Path | None, typer.Argument(help="Local project directory")]
 ConfigOption = Annotated[
     Path | None, typer.Option("--config", "-c", help="Operator configuration file")
@@ -27,11 +27,6 @@ ProfileOption = Annotated[str | None, typer.Option("--profile")]
 ArchitectureOption = Annotated[
     Path | None, typer.Option("--architecture", help="Project-relative portable pipeline JSON file")
 ]
-
-
-class Format(StrEnum):
-    text = "text"
-    json = "json"
 
 
 class InspectFormat(StrEnum):
@@ -49,18 +44,6 @@ def table(title: str, columns: tuple[str, ...], rows: list[tuple[str, ...]]) -> 
     for row in rows:
         t.add_row(*(Text(s) for s in row))
     Console().print(t)
-
-
-@contextmanager
-def boundary(fmt: str) -> Iterator[None]:
-    try:
-        yield
-    except typer.Exit:
-        raise
-    except Exception as exc:
-        message = str(exc) if isinstance(exc, ConfigurationError) else "Internal assessment error."
-        typer.echo(json.dumps({"error": message}) if fmt == "json" else message, err=True)
-        raise typer.Exit(2 if isinstance(exc, ConfigurationError) else 3) from None
 
 
 def service(
@@ -87,7 +70,7 @@ def service(
 def main(
     ctx: typer.Context, version: Annotated[bool, typer.Option("--version", is_eager=True)] = False
 ) -> None:
-    """Discover and assess the static architecture of a local RAG project."""
+    """Inspect RAG architecture and evaluate retrieval and answer quality."""
     if version:
         typer.echo(__version__)
         raise typer.Exit()

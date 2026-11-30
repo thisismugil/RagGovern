@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "RagGovern"
-version = "0.2.2"
-description = "Inspect retrieval-augmented generation (RAG) pipelines and flag configuration, reliability and privacy risks from local source files."
+version = "0.3.0"
+description = "Inspect RAG pipelines, evaluate retrieval and generated answers against datasets, and enforce quality and regression thresholds."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -13,6 +13,7 @@ dependencies = ["pydantic>=2.9,<3", "typer>=0.16,<1", "rich>=13,<16", "PyYAML>=6
 classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3"]
 
 [project.optional-dependencies]
+http = ["httpx>=0.27,<1"]
 dev = ["pytest>=8", "ruff>=0.9", "mypy>=1.13", "types-PyYAML", "build>=1.2", "hatchling>=1.25"]
 langchain = ["langchain-openai", "langchain-text-splitters", "langchain-community", "faiss-cpu"]
 llamaindex = ["llama-index-core"]
@@ -24,6 +25,8 @@ packages = ["src/ragguard"]
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/ragguard-v1.json" = "ragguard/schemas/ragguard-v1.json"
 "schemas/pipeline-v1.json" = "ragguard/schemas/pipeline-v1.json"
+"schemas/evaluation-suite-v1.json" = "ragguard/schemas/evaluation-suite-v1.json"
+"schemas/evaluation-dataset-v1.json" = "ragguard/schemas/evaluation-dataset-v1.json"
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/examples", "/docs", "/schemas", "/benchmarks", "/README.md", "/LICENSE", "/pyproject.toml"]
 [tool.ruff]

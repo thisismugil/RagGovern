@@ -2,7 +2,10 @@ import os
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .evaluation import EvaluationReport
 
 from .adapters import AssessmentEngine, ReportExporter, Rule, Scanner
 from .config import RuleOverride, Settings, initialize, load_config
@@ -102,6 +105,13 @@ class RAGGuard:
     @staticmethod
     def init(path: Path = Path("ragguard.yaml")) -> None:
         initialize(path)
+
+    @staticmethod
+    def evaluate(suite: Path | str, **options: Any) -> "EvaluationReport":
+        """Run a versioned evaluation suite. Live execution requires explicit authorization."""
+        from .evaluation import EvaluationRunner
+
+        return EvaluationRunner.from_file(Path(suite)).run(**options)
 
     def rules(self) -> tuple[RuleInfo, ...]:
         return tuple(r.info for r in self.registry.rules)

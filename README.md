@@ -1,8 +1,8 @@
 # RagGovern
 
-RagGovern is a local inspection and policy-checking tool for retrieval-augmented generation (RAG) applications. A RAG application retrieves information from a knowledge source and supplies it to a model to help answer a question. RagGovern reads your project's Python source, dependency files and configuration to identify those steps and trace how retrieved content reaches the model.
+RagGovern is a Python CLI and SDK for inspecting and testing retrieval-augmented generation (RAG) applications. Use it to trace how documents reach a model, measure which documents a system retrieves, check generated answers and citations against reference data, and enforce quality thresholds in CI. It works with custom project layouts and applications behind an API.
 
-Its 12 built-in rules look for issues such as missing request timeouts, unusually large retrieval limits, and logging that may expose retrieved documents. Each finding includes its rule, source location, supporting evidence and suggested action. The scanner reads project files without starting your application or calling a model. Measuring answer quality requires a running system and an evaluation dataset.
+The static scanner reads local source files without starting the application. Its 12 rules flag issues such as missing timeouts and potentially sensitive logging, with locations, evidence and suggested actions. The evaluation engine scores individual test cases from recorded responses or an explicitly authorized live adapter. Each report shows what was measured, what evidence was missing and which acceptance thresholds failed.
 
 ## Install and run
 
@@ -46,6 +46,20 @@ ragguard rules --format json
 ```
 
 For an example with a threshold violation, run `ragguard scan examples/custom --format json`. The logging call that receives retrieved context produces a high-severity RG009 finding and exit code 1. Its evidence includes the relative file, source lines and logging function. The report omits the logged content.
+
+## Evaluate a RAG application
+
+From a source checkout, run the bundled support-handbook example on Python 3.11 or later.
+
+```console
+python -m pip install -e ".[dev]"
+python -P -m ragguard evaluate examples/evaluation/suite.yaml --offline
+python -P -m ragguard evaluate examples/evaluation/live.yaml --allow-runtime
+```
+
+The first command after installation replays three example queries. All three retrieved the expected passage at rank one. Two cited the correct source, so citation correctness is **66.7%**. Raising its threshold in the suite from `0.65` to `0.90` makes the evaluation fail. The second evaluation runs the local extractive application on a separate held-out question.
+
+Use a versioned suite to connect your own traces, Python callable, LangChain runnable, LlamaIndex query engine or HTTP endpoint. Install `RagGovern[http]` for HTTP applications and remote evaluators. Semantic judges and embeddings are optional. [Evaluation guide, CLI and metric definitions](docs/evaluation.md)
 
 ## Python SDK
 
@@ -91,7 +105,7 @@ python benchmarks/scan.py examples 5
 
 The wheel and source archive are written to `dist/`. The source tree includes three small framework examples and fixtures for incomplete or sensitive input. CI covers Windows, Linux and macOS.
 
-- [Architecture, SDK extension points and Stage 2 handoff](docs/architecture.md)
+- [Architecture and SDK extension points](docs/architecture.md)
 - [Rule catalog and remediation guidance](docs/rules.md)
 - [Configuration, precedence and coverage semantics](docs/configuration.md)
 - [Threat model and static analysis limitations](docs/trust-model.md)

@@ -1,0 +1,406 @@
+{
+  "$defs": {
+    "AdapterSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "trace",
+            "python",
+            "langchain",
+            "llamaindex",
+            "http",
+            "registered"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "revision": {
+          "default": "1",
+          "title": "Revision",
+          "type": "string"
+        },
+        "api_key_env": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api Key Env"
+        },
+        "input_key": {
+          "default": "input",
+          "title": "Input Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target"
+      ],
+      "title": "AdapterSpec",
+      "type": "object"
+    },
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "concurrency": {
+          "default": 1,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Concurrency",
+          "type": "integer"
+        },
+        "requests_per_second": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Requests Per Second",
+          "type": "number"
+        },
+        "max_requests": {
+          "default": 100,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Max Requests",
+          "type": "integer"
+        },
+        "timeout_s": {
+          "default": 20,
+          "exclusiveMinimum": 0,
+          "maximum": 300,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "time_budget_s": {
+          "default": 300,
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "title": "Time Budget S",
+          "type": "number"
+        },
+        "retries": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "max_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost Usd"
+        },
+        "per_request_ceiling_usd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Request Ceiling Usd"
+        }
+      },
+      "title": "Budget",
+      "type": "object"
+    },
+    "Pricing": {
+      "additionalProperties": false,
+      "properties": {
+        "input_per_million": {
+          "minimum": 0,
+          "title": "Input Per Million",
+          "type": "number"
+        },
+        "output_per_million": {
+          "minimum": 0,
+          "title": "Output Per Million",
+          "type": "number"
+        }
+      },
+      "required": [
+        "input_per_million",
+        "output_per_million"
+      ],
+      "title": "Pricing",
+      "type": "object"
+    },
+    "ProviderSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "enum": [
+            "openai",
+            "gemini",
+            "anthropic",
+            "huggingface",
+            "ollama",
+            "mock"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 1000000,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "api_key_env": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Api Key Env"
+        },
+        "temperature": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "max_tokens": {
+          "default": 512,
+          "maximum": 32768,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "timeout_s": {
+          "default": 20,
+          "exclusiveMinimum": 0,
+          "maximum": 300,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "retries": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "revision": {
+          "default": "1",
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "backend",
+        "model"
+      ],
+      "title": "ProviderSpec",
+      "type": "object"
+    },
+    "Retention": {
+      "additionalProperties": false,
+      "description": "Additional suppression applied to explicitly retained, redacted traces.",
+      "properties": {
+        "mask": {
+          "items": {
+            "enum": [
+              "query",
+              "answer",
+              "documents",
+              "model_metadata",
+              "filters",
+              "citations"
+            ],
+            "type": "string"
+          },
+          "title": "Mask",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "Retention",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "dataset": {
+      "format": "path",
+      "title": "Dataset",
+      "type": "string"
+    },
+    "adapter": {
+      "$ref": "#/$defs/AdapterSpec"
+    },
+    "metrics": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "thresholds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "k": {
+      "default": 5,
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "K",
+      "type": "integer"
+    },
+    "repeats": {
+      "default": 1,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Repeats",
+      "type": "integer"
+    },
+    "seed": {
+      "default": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "category": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Category"
+    },
+    "split": {
+      "anyOf": [
+        {
+          "enum": [
+            "development",
+            "held_out"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Split"
+    },
+    "sample": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sample"
+    },
+    "judge": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "embedding": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "budget": {
+      "$ref": "#/$defs/Budget"
+    },
+    "pricing": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Pricing"
+      },
+      "title": "Pricing",
+      "type": "object"
+    },
+    "retention": {
+      "$ref": "#/$defs/Retention"
+    },
+    "regression_tolerance": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "number"
+      },
+      "title": "Regression Tolerance",
+      "type": "object"
+    },
+    "minimum_samples": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Minimum Samples",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "dataset",
+    "adapter"
+  ],
+  "title": "Suite",
+  "type": "object"
+}
