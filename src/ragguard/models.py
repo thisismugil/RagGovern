@@ -69,6 +69,7 @@ class Technology(Model):
 class FileEntry(Model):
     path: str
     kind: str
+    analyzed: bool = False
 
 
 class ProjectInventory(Model):

@@ -33,6 +33,11 @@ TECH = MappingProxyType(
 )
 
 
+FRAMEWORKS = frozenset({"LangChain", "LangGraph", "LlamaIndex", "Haystack"})
+VECTOR_DATABASES = frozenset({"Chroma", "FAISS", "Pinecone", "Qdrant", "Weaviate", "pgvector"})
+MODEL_PROVIDERS = frozenset({"Hugging Face", "Gemini", "OpenAI-compatible", "Anthropic", "Ollama"})
+
+
 def technologies(symbol: str) -> list[str]:
     normalized = re.sub("[-_.]+", "-", symbol.casefold())
     matches = {

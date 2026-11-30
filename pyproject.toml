@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "RagGovern"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local, evidence-backed static assessment for RAG projects"
 readme = "README.md"
 license = "MIT"

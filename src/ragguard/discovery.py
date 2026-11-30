@@ -240,6 +240,7 @@ class StaticScanner:
                         components.extend(c)
                         env.update(refs)
                         secrets.extend(secret_refs)
+                    files[-1] = files[-1].model_copy(update={"analyzed": True})
                 except ConfigurationError:
                     raise
                 except (

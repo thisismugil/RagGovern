@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from .analysis import Scalar, env_name, safe_value
-from .catalog import CONFIG_KINDS, PROPERTIES, technologies
+from .catalog import CONFIG_KINDS, MODEL_PROVIDERS, PROPERTIES, technologies
 from .config import safe_yaml
 from .evidence import credential_field, digest, evidence, identifier
 from .models import Evidence, RAGComponent, Technology
@@ -116,6 +116,12 @@ def metadata(
                 occurrences[key] += 1
                 props: dict[str, Scalar] = {}
                 configured: set[str] = set()
+                if CONFIG_KINDS[key] in {"generation", "embedding"}:
+                    provider = obj.get("provider")
+                    if isinstance(provider, str):
+                        matches = MODEL_PROVIDERS.intersection(technologies(provider))
+                        if len(matches) == 1:
+                            props["provider"] = next(iter(matches))
                 for field, value in obj.items():
                     if field in PROPERTIES:
                         prop = PROPERTIES[field]

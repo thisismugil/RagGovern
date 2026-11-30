@@ -12,6 +12,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import RAGGuard, __version__
+from .console_report import render_scan
 from .exceptions import ConfigurationError
 from .models import Severity, Status
 
@@ -148,27 +149,7 @@ def scan(
         if format == Format.json:
             typer.echo(run.model_dump_json(indent=2))
         else:
-            typer.echo(f"Retrieval-to-generation wiring: {run.architecture.grounding.status}")
-            table(
-                "Static findings",
-                ("Rule", "Severity", "Location", "Finding"),
-                [
-                    (
-                        f.rule_id,
-                        f.severity,
-                        f"{f.evidence.file}:{f.evidence.line or '-'}",
-                        f.explanation,
-                    )
-                    for r in run.results
-                    for f in r.findings
-                ],
-            )
-            typer.echo("  ".join(f"{s.value}={n}" for s, n in run.summary.counts.items() if n))
-            for d in run.inventory.diagnostics:
-                typer.echo(f"{d.file}  {d.signal}")
-            typer.echo(
-                f"{run.summary.finding_count} findings. Incomplete coverage: {run.summary.incomplete}."
-            )
+            render_scan(run)
         if run.summary.counts[Status.error]:
             raise typer.Exit(3)
         if run.summary.threshold_violated:

@@ -11,6 +11,8 @@ ragguard inspect .
 ragguard scan . --format json
 ```
 
+Run `ragguard scan .` for a terminal summary with files analyzed, component and finding counts, framework, vector database, embedding model and generation model. Repeated findings appear together with their first source location. **Review** marks checks that need human judgment. The JSON report includes every individual finding and its underlying severity.
+
 Look at `architecture.grounding` to see whether RagGovern traced retrieved content into generation. The report includes a path of component IDs that you can look up for filenames and lines. A partial result identifies visible components whose connection still needs evidence. Assembly-only projects and independently deployed services commonly produce partial results.
 
 For custom Python APIs, bind qualified call names to roles in your policy. For a system built in another language or spread across services, supply a portable JSON description of its stages, settings and content flows with `ragguard scan . --architecture topology.json`. Declared settings can trigger policy findings. Runtime grounding and answer quality require additional evidence. [Integration examples and coverage](docs/pipeline-assessment.md)
