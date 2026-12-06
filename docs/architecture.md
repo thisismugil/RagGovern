@@ -57,7 +57,7 @@ from ragguard.rules import RuleRegistry, builtin_rules
 
 registry = RuleRegistry(r for r in builtin_rules() if r.info.id == "RG007")
 guard = RAGGuard(engine=StaticAssessment(registry))
-run = guard.scan("examples/custom")
+run = guard.scan(".")
 ```
 
 ## Runtime evaluation
@@ -83,11 +83,14 @@ flowchart LR
 
 Composed runtime clients implement `execute(request, repeat)`. Judge and embedding plugins implement `complete(system, data)` and `embed(texts)`. Each plugin receives an explicit SDK registration and revision. The existing static snapshot adapter contract remains available. [Evaluation policy and evidence](evaluation.md)
 
+## Security and risk assessment
+
+The security command attaches a local observer to discovery's bounded parser and evaluates a dedicated rule registry. Privacy artifacts, external scanner reports, Stage 2 evaluation gates and recorded synthetic cases contribute typed security records. A separately authorized, fixed-input service check uses the Stage 2 HTTP adapter and budget ledger. Risk assessment consumes the resulting report and owner policy without opening target files or making requests. [Threat model and evidence](security.md) · [Risk register](risk.md)
+
 | Future module | Initial boundary |
 |---|---|
 | Evaluation extensions | Add versioned rubrics and framework adapters backed by contract tests and known observations. |
-| Security | Add passive checks over sanitized evidence through the existing rule interface. |
-| Risk | Consume findings, confidence and explicitly supplied deployment context. |
+| Security and risk extensions | Extend the rule registry, evidence adapters and locally reviewed control references. |
 | Governance | Map rule evidence to a versioned control catalog. |
 | Assurance | Track evidence provenance, review decisions and assessment coverage. |
 | Recommendations | Derive remediations from findings, including evidence and rule identity. |

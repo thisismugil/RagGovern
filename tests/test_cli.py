@@ -10,7 +10,7 @@ from ragguard.config import Config
 runner = CliRunner()
 
 
-def test_lifecycle(monkeypatch, tmp_path):
+def test_lifecycle(monkeypatch, tmp_path, framework_projects):
     monkeypatch.chdir(tmp_path)
     assert runner.invoke(app, ["--version"]).stdout.strip() == __version__
     assert runner.invoke(app, ["init"]).exit_code == 0
@@ -20,16 +20,16 @@ def test_lifecycle(monkeypatch, tmp_path):
     result = runner.invoke(app, ["rules", "--format", "json"])
     assert len(json.loads(result.stdout)) == 12
     result = runner.invoke(
-        app, ["inspect", str(ROOT / "examples/llamaindex"), "--format", "mermaid"]
+        app, ["inspect", str(framework_projects / "llamaindex"), "--format", "mermaid"]
     )
     assert result.exit_code == 0 and "-->|" in result.stdout
-    result = runner.invoke(app, ["inspect", str(ROOT / "examples/custom"), "--format", "json"])
+    result = runner.invoke(app, ["inspect", str(framework_projects / "custom"), "--format", "json"])
     assert json.loads(result.stdout)["architecture"]["components"]
 
 
-def test_threshold_exit_and_export(tmp_path, monkeypatch):
+def test_threshold_exit_and_export(tmp_path, monkeypatch, framework_projects):
     monkeypatch.chdir(tmp_path)
-    project = ROOT / "examples/custom"
+    project = framework_projects / "custom"
     report = tmp_path / "run.json"
     args = ["scan", str(project), "--output", str(report), "--format", "json"]
     result = runner.invoke(app, args)

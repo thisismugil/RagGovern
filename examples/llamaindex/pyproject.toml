@@ -1,4 +1,0 @@
-[project]
-name = "fixture-llamaindex"
-version = "0.0.0"
-dependencies = ["llama-index-core"]

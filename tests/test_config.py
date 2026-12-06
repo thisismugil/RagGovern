@@ -1,5 +1,4 @@
 import pytest
-from conftest import ROOT
 
 from ragguard import RAGGuard
 from ragguard.config import Settings, load_config
@@ -70,7 +69,7 @@ def test_invalid_documents(text, source):
 
 def test_invalid_fixture_and_secret_free_errors(source):
     with pytest.raises(ConfigurationError, match="max_files"):
-        RAGGuard.validate_config(ROOT / "tests/fixtures/invalid.yaml")
+        RAGGuard.validate_config(source("version: 1\nlimits: {max_files: -1}", "invalid.yaml"))
     with pytest.raises(ConfigurationError) as error:
         load_config(
             source("version: 1\nsk-invalid-private-value: sk-fake-private-value", "bad.yaml")

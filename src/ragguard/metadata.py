@@ -3,7 +3,7 @@ import json
 import re
 import tomllib
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -77,7 +77,12 @@ def dependencies(doc: dict[Any, Any], path: PurePosixPath) -> Iterator[str]:
 
 
 def metadata(
-    file: str, text: str, manifest: bool, max_nodes: int
+    file: str,
+    text: str,
+    manifest: bool,
+    max_nodes: int,
+    *,
+    observer: Callable[[str, object], None] | None = None,
 ) -> tuple[list[Technology], list[RAGComponent], set[str], list[Evidence]]:
     path = PurePosixPath(file)
     doc = parse_document(path, text)
@@ -156,4 +161,6 @@ def metadata(
             env.update(identifier(m[1]) for m in _REF.finditer(obj) if env_name(m[1]))
             if key in {"provider", "framework", "backend", "vector_store", "vectorstore", "type"}:
                 detect(obj, "configuration names ")
+    if observer is not None and not manifest:
+        observer(file, doc)
     return tech, components, env, secret_refs

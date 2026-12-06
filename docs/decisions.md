@@ -14,4 +14,12 @@ Relative paths, lexical scopes, canonical symbols and site ordinals determine fi
 
 ## ADR 004 · Ship a small installable core
 
-The distribution name is `RagGovern`. The Python import and console command are `ragguard`. Hatchling builds the src-layout package. The wheel includes type information and the policy schema. The source distribution also carries examples, fixtures, benchmarks and documentation. Stage 1 uses the MIT license.
+The distribution name is `RagGovern`. The Python import and console command are `ragguard`. Hatchling builds the src-layout package. The wheel includes type information and the policy schema. The source distribution also carries automated tests, benchmarks and documentation. Stage 1 uses the MIT license.
+
+## ADR 005 · Keep security evidence collection explicit
+
+Passive security assessment uses a dedicated rule profile, reusing the static scanner's bounded file reads and parsed inputs. Recorded synthetic case assessment accepts normalized traces. The only live security operation submits a fixed service query with explicit endpoint authorization. Third-party scanners run independently and contribute identifiable findings through JSON imports.
+
+## ADR 006 · Separate business decisions from technical findings
+
+The register derives identities from scope, component and risk family. Business ratings, acceptance and verified closure are human inputs. Controls contribute to residual ratings only with effectiveness evidence or a documented approved assumption. Missing findings alone leave closure unverified.

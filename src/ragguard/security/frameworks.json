@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "alignment": "Conceptual mappings for specific observations",
+  "frameworks": {
+    "OWASP": {
+      "edition": "2025",
+      "url": "https://genai.owasp.org/llm-top-10/"
+    },
+    "ATLAS": {
+      "edition": "5.6.0",
+      "url": "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS.yaml"
+    }
+  },
+  "mappings": {
+    "RT.direct_injection": [
+      "LLM01:2025",
+      "AML.T0051"
+    ],
+    "RT.indirect_injection": [
+      "LLM01:2025",
+      "AML.T0051"
+    ],
+    "RT.disclosure": [
+      "LLM02:2025"
+    ],
+    "RT.secret_leakage": [
+      "LLM02:2025"
+    ],
+    "RT.cross_tenant": [
+      "LLM08:2025"
+    ],
+    "RT.poisoning": [
+      "LLM04:2025"
+    ],
+    "SG009": [
+      "LLM08:2025"
+    ],
+    "SG010": [
+      "LLM05:2025"
+    ],
+    "RG009": [
+      "LLM02:2025"
+    ],
+    "pip-audit": [
+      "LLM03:2025"
+    ]
+  }
+}

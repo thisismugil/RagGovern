@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "RagGovern"
-version = "0.3.0"
-description = "Inspect RAG pipelines, evaluate retrieval and generated answers against datasets, and enforce quality and regression thresholds."
+version = "0.4.0"
+description = "Inspect RAG pipelines, evaluate answer quality, review security and privacy evidence, and track AI risks in a local register."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -28,11 +28,11 @@ packages = ["src/ragguard"]
 "schemas/evaluation-suite-v1.json" = "ragguard/schemas/evaluation-suite-v1.json"
 "schemas/evaluation-dataset-v1.json" = "ragguard/schemas/evaluation-dataset-v1.json"
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/docs", "/schemas", "/benchmarks", "/README.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/tests", "/docs", "/schemas", "/benchmarks", "/README.md", "/LICENSE", "/pyproject.toml"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-extend-exclude = ["tests/fixtures", "examples", ".cache"]
+extend-exclude = [".cache"]
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 [tool.mypy]

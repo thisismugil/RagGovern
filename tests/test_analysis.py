@@ -1,5 +1,3 @@
-from conftest import ROOT
-
 from ragguard import RAGGuard
 
 
@@ -59,7 +57,7 @@ import ollama, faiss, chromadb, pinecone, qdrant_client, weaviate, pgvector, lan
     }
 
 
-def test_examples():
+def test_framework_project_discovery(framework_projects):
     guard = RAGGuard()
     for project, tech, roles in [
         (
@@ -70,14 +68,14 @@ def test_examples():
         ("llamaindex", "LlamaIndex", {"loader", "chunking", "vector_store", "retriever"}),
         ("custom", "Custom Python RAG", {"context", "retriever", "generation", "citation"}),
     ]:
-        run = guard.scan(ROOT / "examples" / project)
+        run = guard.scan(framework_projects / project)
         assert not run.inventory.diagnostics
         assert tech in {t.name for t in run.inventory.technologies}
         assert roles <= {c.kind for c in run.architecture.components}
         ids = {c.id for c in run.architecture.components}
         assert all(e.source in ids and e.target in ids for e in run.architecture.relationships)
         assert run.architecture.relationships
-        assert run == guard.scan(ROOT / "examples" / project)
+        assert run == guard.scan(framework_projects / project)
 
 
 def test_remaining_roles(source, guard):

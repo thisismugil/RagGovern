@@ -2,21 +2,19 @@
 
 A case pairs a query with the evidence needed to score it. An adapter issues the query or replays a recorded observation. Each selected metric has its own prerequisites. An answer alone supports reference-answer comparisons. Retrieval accuracy needs a ranked result and relevance labels, while faithfulness needs retrieved text. Eligibility is decided independently for each metric and case.
 
-## Run the handbook example
+## Run an evaluation
 
-From the repository root after editable installation, use the following commands. The trace is a deliberately small, simulated support workload with known answers, source IDs and fixture timings. The held-out suite runs a working local retriever and extractive answer generator.
+Run these commands from the directory containing your dataset and trace-backed suite. For a live evaluation, supply a suite that names your authorized adapter.
 
 ```console
-python -P -m ragguard dataset validate examples/evaluation/golden.json
+python -P -m ragguard dataset validate golden.json
 python -P -m ragguard metrics list
-python -P -m ragguard evaluate examples/evaluation/suite.yaml --dry-run
-python -P -m ragguard evaluate examples/evaluation/suite.yaml --offline --approve-baseline handbook-baseline.json
-python -P -m ragguard evaluate examples/evaluation/suite.yaml --offline --baseline handbook-baseline.json --output-dir handbook-run
-python -P -m ragguard benchmark examples/evaluation/suite.yaml --offline
-python -P -m ragguard evaluate examples/evaluation/live.yaml --allow-runtime
+python -P -m ragguard evaluate suite.yaml --dry-run
+python -P -m ragguard evaluate suite.yaml --offline --approve-baseline baseline.json
+python -P -m ragguard evaluate suite.yaml --offline --baseline baseline.json --output-dir evaluation-run
+python -P -m ragguard benchmark suite.yaml --offline
+python -P -m ragguard evaluate live.yaml --allow-runtime
 ```
-
-The three replayed cases yield Precision@1 and Recall@1 of 100%, token F1 of 100%, and citation correctness and completeness of 66.7%. The invoice answer contains the right text but cites a different document. Set the citation correctness threshold to 0.90 to exercise a failing gate. The live suite uses a separate restore question. These examples demonstrate mechanics on a handful of observations.
 
 ## Dataset contract
 
@@ -37,7 +35,7 @@ JSON uses the envelope below. Schema version `version` identifies the format. Gi
 
 Optional fields include `reference_contexts`, `criteria`, `expected_refusal`, `expected_json_type`, exact-match metadata `filters`, `metadata` and `source_ids`. A relevance grade is an integer from 0 to 30. Positive grades indicate relevance. Cases can omit labels for unsupported tasks. Duplicate case IDs and missing required fields fail validation. Each dataset has one split, either `development` or `held_out`. Keep held-out queries out of prompt development. Split enforcement checks declarations. Dataset authors must check for leakage between files.
 
-JSONL places the envelope fields and one case on each line. CSV uses the same columns. Text columns are plain strings. Encode lists, objects, booleans and numbers as JSON inside CSV cells, with ordinary CSV quoting. Omit optional values with an empty cell. Rows must agree on provenance and version. Dataset, suite and trace inputs are bounded to 16 MiB. The suite and dataset JSON Schemas ship in the wheel. [Sample dataset](../examples/evaluation/golden.json) · [Dataset schema](../schemas/evaluation-dataset-v1.json) · [Suite schema](../schemas/evaluation-suite-v1.json)
+JSONL places the envelope fields and one case on each line. CSV uses the same columns. Text columns are plain strings. Encode lists, objects, booleans and numbers as JSON inside CSV cells, with ordinary CSV quoting. Omit optional values with an empty cell. Rows must agree on provenance and version. Dataset, suite and trace inputs are bounded to 16 MiB. The suite and dataset JSON Schemas ship in the wheel. [Dataset schema](../schemas/evaluation-dataset-v1.json) · [Suite schema](../schemas/evaluation-suite-v1.json)
 
 Use `dataset from-trace trace.json historical.json` to import historical queries. Observed answers stay in the trace. Add independent reference answers and relevance labels before evaluating accuracy. For synthetic drafting, configure the suite's judge and run `dataset generate suite.yaml sources.json drafts.json --count 3 --seed 4`. A source array contains objects with unique `id` and `text`. A live generator also needs `--allow-provider`. The sampler and source selection are reproducible. Model output can vary. The generator records the model, prompt revision, settings fingerprint, source fingerprint and seed. Inspect and correct each draft, keep its synthetic provenance and mark the dataset reviewed after human review. Unreviewed synthetic results cannot become approved baselines.
 
@@ -54,7 +52,7 @@ The suite resolves dataset and adapter file paths relative to itself. A runtime 
 | `http` | Full endpoint URL accepting a JSON POST of the request and returning a normalized response. Optional `api_key_env` names a bearer credential. |
 | `registered` | Supply an object implementing async `execute(request, repeat) -> Response` to the SDK. Set the adapter revision when its implementation changes. |
 
-The normalized response can include citation IDs, target model identifier and metadata, input/output token counts, end-to-end, retrieval and generation times in milliseconds, named stage durations or a typed error. Text-only apps use black-box scoring. A white-box observation can still lack inputs for particular metrics. Frameworks with different response shapes can use a small explicit mapping. [Live example](../examples/evaluation/handbook.py) · [Replay structure](../examples/evaluation/trace.json)
+The normalized response can include citation IDs, target model identifier and metadata, input/output token counts, end-to-end, retrieval and generation times in milliseconds, named stage durations or a typed error. Text-only apps use black-box scoring. A white-box observation can still lack inputs for particular metrics. Frameworks with different response shapes can use a small explicit mapping.
 
 ## Metric reference
 
@@ -96,7 +94,7 @@ Judges score a single rubric on an ordinal 0–4 scale, divided by 4 for reporti
 | Token usage / estimated cost | Sum of reported input and output tokens / token counts multiplied by explicit per-model USD prices per million. Unknown price or counters leave cost unassessed. |
 | Success / failure / timeout rate | Fraction of attempted observations ending in each final status after retries. Timeouts count as failures. Missing replay rows and skipped work do not enter the denominator. |
 
-Each aggregate averages measured repeat values within a case, then averages cases equally. Reports include observation counts, missing values, errors, skipped work and the mean within-case population standard deviation where repeated data exists. For eligible binary metrics with at least five measured cases and one measured observation per case the report includes a 95% Wilson interval. Interpretation assumes representative, independent sampling. Three demo cases cannot establish production reliability.
+Each aggregate averages measured repeat values within a case, then averages cases equally. Reports include observation counts, missing values, errors, skipped work and the mean within-case population standard deviation where repeated data exists. For eligible binary metrics with at least five measured cases and one measured observation per case the report includes a 95% Wilson interval. Interpretation assumes representative, independent sampling.
 
 ## Configure models and budgets
 
@@ -142,12 +140,12 @@ from pathlib import Path
 from ragguard import RAGGuard
 from ragguard.evaluation import Case, EvaluationRunner
 
-suite = Path("examples/evaluation/suite.yaml")
+suite = Path("suite.yaml")
 report = RAGGuard.evaluate(suite, offline=True)
 report.assert_passed()
-assert report.aggregates["recall_at_k"].mean == 1
+print(report.aggregates["recall_at_k"].mean)
 
-runner = EvaluationRunner.from_file(Path("examples/evaluation/live.yaml"))
+runner = EvaluationRunner.from_file(Path("live.yaml"))
 case = Case(
     case_id="restore-now",
     query="Can I restore a deleted workspace?",

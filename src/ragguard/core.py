@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .evaluation import EvaluationReport
+    from .security import SecurityPolicy, SecurityReport
 
 from .adapters import AssessmentEngine, ReportExporter, Rule, Scanner
 from .config import RuleOverride, Settings, initialize, load_config
@@ -112,6 +113,14 @@ class RAGGuard:
         from .evaluation import EvaluationRunner
 
         return EvaluationRunner.from_file(Path(suite)).run(**options)
+
+    def security(
+        self, policy: "SecurityPolicy | None" = None, *, base: Path = Path(".")
+    ) -> "SecurityReport":
+        """Assess local evidence without making runtime requests."""
+        from .security import SecurityPolicy, assess_security
+
+        return assess_security(self.settings, policy or SecurityPolicy(), base=base)
 
     def rules(self) -> tuple[RuleInfo, ...]:
         return tuple(r.info for r in self.registry.rules)

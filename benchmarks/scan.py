@@ -11,7 +11,7 @@ from ragguard.config import Settings
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("project", nargs="?", type=Path, default=Path("examples"))
+    parser.add_argument("project", nargs="?", type=Path, default=Path("."))
     parser.add_argument("repetitions", nargs="?", type=int, default=5)
     args = parser.parse_args()
     if args.repetitions < 1:

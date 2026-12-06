@@ -1,9 +1,0 @@
-retrieval:
-  top_k: 8
-  backend: qdrant
-  endpoint: ${QDRANT_URL}
-generation:
-  provider: openai
-  model: gpt-4o-mini
-  timeout: 15
-  max_retries: 2

@@ -40,26 +40,32 @@ Python 3.11+ is supported. Development targets Python 3.12. From this repository
 python -m pip install -e ".[dev]"
 ragguard init
 ragguard config validate
-ragguard scan examples/langchain
-ragguard inspect examples/llamaindex --format mermaid
+ragguard scan .
+ragguard inspect . --format mermaid
 ragguard rules --format json
 ```
 
-For an example with a threshold violation, run `ragguard scan examples/custom --format json`. The logging call that receives retrieved context produces a high-severity RG009 finding and exit code 1. Its evidence includes the relative file, source lines and logging function. The report omits the logged content.
-
 ## Evaluate a RAG application
 
-From a source checkout, run the bundled support-handbook example on Python 3.11 or later.
+From your project directory, run your trace-backed suite with its dataset and recorded responses:
 
 ```console
-python -m pip install -e ".[dev]"
-python -P -m ragguard evaluate examples/evaluation/suite.yaml --offline
-python -P -m ragguard evaluate examples/evaluation/live.yaml --allow-runtime
+python -P -m ragguard evaluate suite.yaml --offline
 ```
 
-The first command after installation replays three example queries. All three retrieved the expected passage at rank one. Two cited the correct source, so citation correctness is **66.7%**. Raising its threshold in the suite from `0.65` to `0.90` makes the evaluation fail. The second evaluation runs the local extractive application on a separate held-out question.
-
 Use a versioned suite to connect your own traces, Python callable, LangChain runnable, LlamaIndex query engine or HTTP endpoint. Install `RagGovern[http]` for HTTP applications and remote evaluators. Semantic judges and embeddings are optional. [Evaluation guide, CLI and metric definitions](docs/evaluation.md)
+
+## Review security evidence and business risk
+
+Run `python -P -m ragguard security .` for an offline assessment of the selected project. It checks source and configuration for conditions such as disabled TLS verification, literal credentials and disabled retrieval authorization. Use a security policy to review local privacy artifacts, recorded synthetic cases, Stage 2 evaluation reports or existing Bandit and pip-audit JSON results.
+
+```console
+python -P -m ragguard security . --format json --output security-report.json
+python -P -m ragguard risk assess security-report.json --format json --output risk-register.json
+python -P -m ragguard risk register risk-register.json --format csv
+```
+
+Use an owner-reviewed risk policy with `--policy` to assign business impact and escalation thresholds. [Security rule catalog and threat model](docs/security.md) · [Risk methodology and decisions](docs/risk.md)
 
 ## Python SDK
 
@@ -68,10 +74,10 @@ from pathlib import Path
 from ragguard import RAGGuard
 
 guard = RAGGuard.from_config(Path("ragguard.yaml"), profile="ci")
-snapshot = guard.inspect("examples/langchain")
+snapshot = guard.inspect(".")
 print(snapshot.architecture.mermaid())
 
-run = guard.scan("examples/custom")
+run = guard.scan(".")
 for result in run.results:
     for finding in result.findings:
         print(finding.rule_id, finding.evidence.file, finding.evidence.line, finding.remediation)
@@ -100,10 +106,10 @@ python -m ruff check .
 python -m ruff format --check .
 python -m mypy src
 python -m build
-python benchmarks/scan.py examples 5
+python benchmarks/scan.py . 5
 ```
 
-The wheel and source archive are written to `dist/`. The source tree includes three small framework examples and fixtures for incomplete or sensitive input. CI covers Windows, Linux and macOS.
+The wheel and source archive are written to `dist/`. CI covers Windows, Linux and macOS.
 
 - [Architecture and SDK extension points](docs/architecture.md)
 - [Rule catalog and remediation guidance](docs/rules.md)

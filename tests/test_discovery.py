@@ -1,7 +1,6 @@
 import os
 
 import pytest
-from conftest import ROOT
 
 from ragguard import RAGGuard
 from ragguard.config import Limits, Settings
@@ -108,8 +107,17 @@ def test_metadata(name, content, expected, source, guard):
     assert [(t.name, t.detection) for t in inv.technologies] == [(expected, "inferred")]
 
 
-def test_partial_fixture():
-    run = RAGGuard().scan(ROOT / "tests/fixtures/partial")
+def test_partial_fixture(source, guard):
+    source("def unfinished(", "broken.py")
+    source(
+        "from llama_index.experimental import UndocumentedPipeline\npipeline = UndocumentedPipeline()",
+        "unknown.py",
+    )
+    source(
+        '{"api_key": "sk-fixture-DO-NOT-EXPORT", "nested": {"password": "plaintext-fixture-only"}}',
+        "config.json",
+    )
+    run = guard.scan()
     assert run.inventory.diagnostics[0].file == "broken.py"
     assert run.architecture.components[0].detection == "unknown"
     assert run.summary.incomplete and not any(r.status == "passed" for r in run.results)

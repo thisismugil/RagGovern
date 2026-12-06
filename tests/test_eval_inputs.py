@@ -29,13 +29,12 @@ from ragguard.evaluation.contracts import AdapterSpec
 from ragguard.evaluation.data import select
 from ragguard.exceptions import ConfigurationError
 
-DEMO = ROOT / "examples/evaluation"
 REQUEST = Request(case_id="audit", query="How long are audit events retained?")
 
 
 @pytest.mark.parametrize("ext", ["jsonl", "csv"])
-def test_row_formats(tmp_path, ext):
-    data = json.loads((DEMO / "golden.json").read_text())
+def test_row_formats(tmp_path, ext, evaluation_dir):
+    data = json.loads((evaluation_dir / "golden.json").read_text())
     cases = data.pop("cases")
     rows = [{**data, **c} for c in cases]
     path = tmp_path / ("cases." + ext)
@@ -52,16 +51,16 @@ def test_row_formats(tmp_path, ext):
                 ]
             )
     ds = load_dataset(path)
-    assert ds == load_dataset(DEMO / "golden.json")
+    assert ds == load_dataset(evaluation_dir / "golden.json")
     assert select(ds, "support", "development", 2, 42) == select(ds, None, None, 2, 42)
     for category, split in [(None, "held_out"), ("unknown", None)]:
         with pytest.raises(ConfigurationError):
             select(ds, category, split, None, 1)
 
 
-def test_dataset_errors(tmp_path):
+def test_dataset_errors(tmp_path, evaluation_dir):
     path = tmp_path / "x.json"
-    d = json.loads((DEMO / "golden.json").read_text())
+    d = json.loads((evaluation_dir / "golden.json").read_text())
     d["cases"].append(d["cases"][0])
     path.write_text(json.dumps(d))
     with pytest.raises(ConfigurationError, match="duplicate"):
@@ -71,7 +70,10 @@ def test_dataset_errors(tmp_path):
     with pytest.raises(ConfigurationError, match="query") as e:
         load_dataset(path)
     assert "private-data" not in str(e.value)
-    assert TraceAdapter(DEMO / "trace.json").dataset("import").cases[0].expected_answer is None
+    assert (
+        TraceAdapter(evaluation_dir / "trace.json").dataset("import").cases[0].expected_answer
+        is None
+    )
 
 
 def test_adapters_normalize_and_gate(monkeypatch, tmp_path):
@@ -122,8 +124,11 @@ def test_adapters_normalize_and_gate(monkeypatch, tmp_path):
             endpoint(url)
 
 
-def test_synthetic_generation_is_reviewable_and_reproducible():
-    docs = [Document.model_validate(row) for row in json.loads((DEMO / "sources.json").read_text())]
+def test_synthetic_generation_is_reviewable_and_reproducible(evaluation_dir):
+    docs = [
+        Document.model_validate(row)
+        for row in json.loads((evaluation_dir / "sources.json").read_text())
+    ]
     spec = ProviderSpec(backend="mock", model="fixture")
 
     def generate():

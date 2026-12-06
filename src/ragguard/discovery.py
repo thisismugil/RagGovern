@@ -3,6 +3,7 @@ import fnmatch
 import os
 import stat
 import tokenize
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -108,6 +109,9 @@ def file_kind(path: Path) -> str | None:
 
 
 class StaticScanner:
+    def __init__(self, observer: Callable[[str, object], None] | None = None) -> None:
+        self.observer = observer
+
     def discover(self, settings: Settings) -> Snapshot:
         path = settings.project.absolute()
         try:
@@ -224,6 +228,8 @@ class StaticScanner:
                         tree = parse_python(data, limits.max_nodes)
                         analyzer = SourceAnalyzer(rel, settings.role_bindings)
                         analyzer.visit(tree)
+                        if self.observer is not None:
+                            self.observer(rel, tree)
                         returned.update(analyzer.returns)
                         imports.update(analyzer.external_calls)
                         components.extend(analyzer.components)
@@ -234,7 +240,11 @@ class StaticScanner:
                         env.update(analyzer.env)
                     else:
                         t, c, refs, secret_refs = metadata(
-                            rel, data.decode("utf-8-sig"), kind == "manifest", limits.max_nodes
+                            rel,
+                            data.decode("utf-8-sig"),
+                            kind == "manifest",
+                            limits.max_nodes,
+                            observer=self.observer,
                         )
                         tech.extend(t)
                         components.extend(c)

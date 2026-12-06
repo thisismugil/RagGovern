@@ -3,7 +3,6 @@ import json
 
 import pytest
 import yaml
-from conftest import ROOT
 from typer.testing import CliRunner
 
 from ragguard import RAGGuard
@@ -20,29 +19,31 @@ from ragguard.evaluation import (
 )
 from ragguard.exceptions import ConfigurationError
 
-DEMO = ROOT / "examples/evaluation"
 CLI = CliRunner()
 
 
-def runner(**updates):
-    spec = load_suite(DEMO / "suite.yaml").model_dump()
-    return EvaluationRunner(Suite.model_validate({**spec, **updates}), base=DEMO)
+def make_runner(evaluation_dir, **updates):
+    spec = load_suite(evaluation_dir / "suite.yaml").model_dump()
+    return EvaluationRunner(Suite.model_validate({**spec, **updates}), base=evaluation_dir)
 
 
-def test_approved_baseline_and_changed_answer(tmp_path):
-    r = RAGGuard.evaluate(DEMO / "suite.yaml", offline=True)
+def test_approved_baseline_and_changed_answer(tmp_path, evaluation_dir):
+    r = RAGGuard.evaluate(evaluation_dir / "suite.yaml", offline=True)
     r.assert_passed()
     assert r.aggregates["citation_correctness"].mean == pytest.approx(2 / 3)
     assert r.aggregates["recall_at_k"].mean == 1
     path = tmp_path / "baseline.json"
     r.approve(path)
     baseline = read_baseline(path)
-    assert all(c.status == "stable" for c in runner().run(baseline=baseline).comparison.changes)
-    traces = json.loads((DEMO / "trace.json").read_text())
+    comparison = make_runner(evaluation_dir).run(baseline=baseline).comparison
+    assert all(c.status == "stable" for c in comparison.changes)
+    traces = json.loads((evaluation_dir / "trace.json").read_text())
     traces["rows"][0]["response"]["citations"] = ["wrong"]
     path = tmp_path / "changed.json"
     path.write_text(json.dumps(traces))
-    current = runner(adapter={"kind": "trace", "target": str(path)}).run(baseline=baseline)
+    current = make_runner(evaluation_dir, adapter={"kind": "trace", "target": str(path)}).run(
+        baseline=baseline
+    )
     change = next(c for c in current.comparison.changes if c.metric == "citation_correctness")
     assert (
         change.status == "regressed"
@@ -52,45 +53,47 @@ def test_approved_baseline_and_changed_answer(tmp_path):
     assert current.comparison.warnings and len(current.violations) == 2
     with pytest.raises(AssertionError):
         current.assert_passed()
-    incompatible = runner(k=2).run(baseline=baseline)
+    incompatible = make_runner(evaluation_dir, k=2).run(baseline=baseline)
     assert not incompatible.comparison.compatible and not incompatible.comparison.changes
-    incompatible = runner(sample=2).run(baseline=baseline)
+    incompatible = make_runner(evaluation_dir, sample=2).run(baseline=baseline)
     assert not incompatible.comparison.compatible
-    short = runner(minimum_samples=4).run(baseline=baseline)
+    short = make_runner(evaluation_dir, minimum_samples=4).run(baseline=baseline)
     assert all(c.status == "insufficient" for c in short.comparison.changes)
 
 
-def test_replay_absent_is_unassessed_and_default_privacy(tmp_path):
-    r = runner(repeats=2).run(output_dir=tmp_path / "public")
+def test_replay_absent_is_unassessed_and_default_privacy(tmp_path, evaluation_dir):
+    r = make_runner(evaluation_dir, repeats=2).run(output_dir=tmp_path / "public")
     assert r.aggregates["map"].missing == 3 and r.aggregates["map"].measured == 3
     assert r.violations and not (tmp_path / "public/traces.json").exists()
     assert (
-        "retained for 90" not in r.model_dump_json()
-        and "audit events retained" not in r.model_dump_json()
+        "Private reference for audit" not in r.model_dump_json()
+        and "Test query for audit" not in r.model_dump_json()
     )
     with pytest.raises(ConfigurationError):
         r.approve(tmp_path / "b.json")
-    masked = runner(retention={"mask": ["query", "answer", "documents"]})
+    masked = make_runner(evaluation_dir, retention={"mask": ["query", "answer", "documents"]})
     masked.run(output_dir=tmp_path / "debug", retain_traces=True)
     raw = (tmp_path / "debug/traces.json").read_text()
     assert (
-        "[REDACTED]" in raw and "retained for 90" not in raw and "audit events retained" not in raw
+        "[REDACTED]" in raw
+        and "Private reference for audit" not in raw
+        and "Test query for audit" not in raw
     )
     with pytest.raises(ConfigurationError):
         masked.run(output_dir=tmp_path / "debug")
 
 
-def test_real_callable_requires_opt_in_and_gates():
+def test_real_callable_requires_opt_in_and_gates(evaluation_dir):
     with pytest.raises(ConfigurationError):
-        RAGGuard.evaluate(DEMO / "live.yaml")
-    r = RAGGuard.evaluate(DEMO / "live.yaml", allow_runtime=True)
+        RAGGuard.evaluate(evaluation_dir / "live.yaml")
+    r = RAGGuard.evaluate(evaluation_dir / "live.yaml", allow_runtime=True)
     r.assert_passed()
     assert r.samples[0].mode == "white_box" and r.aggregates["latency_ms"].mean >= 0
     with pytest.raises(ConfigurationError):
-        RAGGuard.evaluate(DEMO / "live.yaml", offline=True, allow_runtime=True)
+        RAGGuard.evaluate(evaluation_dir / "live.yaml", offline=True, allow_runtime=True)
 
 
-def test_registered_concurrency_repeat_stability_and_timeout():
+def test_registered_concurrency_repeat_stability_and_timeout(evaluation_dir):
     class Client:
         active = peak = 0
 
@@ -106,7 +109,7 @@ def test_registered_concurrency_repeat_stability_and_timeout():
     client = Client()
     s = Suite(
         version=1,
-        dataset=DEMO / "golden.json",
+        dataset=evaluation_dir / "golden.json",
         adapter=AdapterSpec(kind="registered", target="test"),
         metrics=["consistency", "exact_match"],
         repeats=3,
@@ -131,11 +134,12 @@ def test_registered_concurrency_repeat_stability_and_timeout():
     )
 
 
-def test_work_budgets_and_offline_judges():
-    r = runner(budget={"max_requests": 1}).run()
+def test_work_budgets_and_offline_judges(evaluation_dir):
+    r = make_runner(evaluation_dir, budget={"max_requests": 1}).run()
     assert r.execution["requests"] == 1 and r.aggregates["mrr"].skipped == 2
     mock = {"backend": "mock", "model": "unit"}
-    r = runner(
+    r = make_runner(
+        evaluation_dir,
         metrics=["faithfulness", "semantic_similarity", "refusal_appropriateness"],
         thresholds={},
         regression_tolerance={},
@@ -145,7 +149,8 @@ def test_work_budgets_and_offline_judges():
     assert r.execution["simulated_evaluator"] and r.aggregates["faithfulness"].mean == 0.5
     assert r.aggregates["semantic_similarity"].mean == pytest.approx(1)
     assert r.aggregates["refusal_appropriateness"].missing == 3
-    costly = runner(
+    costly = make_runner(
+        evaluation_dir,
         metrics=["answer_relevance"],
         thresholds={},
         regression_tolerance={},
@@ -157,7 +162,7 @@ def test_work_budgets_and_offline_judges():
     assert costly.run(allow_provider=True).aggregates["answer_relevance"].skipped == 3
 
 
-def test_retry_malformed_judge_and_error_privacy():
+def test_retry_malformed_judge_and_error_privacy(evaluation_dir):
     class Judge:
         count = 0
 
@@ -169,7 +174,8 @@ def test_retry_malformed_judge_and_error_privacy():
                 )
             return "secret-canary"
 
-    spec = runner(
+    spec = make_runner(
+        evaluation_dir,
         metrics=["faithfulness"],
         thresholds={},
         regression_tolerance={},
@@ -177,7 +183,7 @@ def test_retry_malformed_judge_and_error_privacy():
         budget={"requests_per_second": 100},
     ).suite
     j = Judge()
-    engine = EvaluationRunner(spec, base=DEMO, judge=j)
+    engine = EvaluationRunner(spec, base=evaluation_dir, judge=j)
     with pytest.raises(ConfigurationError):
         engine.run()
     r = engine.run(allow_provider=True)
@@ -185,8 +191,8 @@ def test_retry_malformed_judge_and_error_privacy():
     assert j.count == 6 and "secret-canary" not in r.model_dump_json()
 
 
-def test_cli_lifecycle_and_held_out_validation(tmp_path):
-    suite = str(DEMO / "suite.yaml")
+def test_cli_lifecycle_and_held_out_validation(tmp_path, evaluation_dir):
+    suite = str(evaluation_dir / "suite.yaml")
 
     def invoke(*args):
         return CLI.invoke(app, list(args))
@@ -194,11 +200,13 @@ def test_cli_lifecycle_and_held_out_validation(tmp_path):
     assert invoke("metrics", "list", "--format", "json").exit_code == 0
     assert (
         json.loads(
-            invoke("dataset", "validate", str(DEMO / "golden.json"), "--format", "json").stdout
+            invoke(
+                "dataset", "validate", str(evaluation_dir / "golden.json"), "--format", "json"
+            ).stdout
         )["cases"]
         == 3
     )
-    plan = invoke("evaluate", str(DEMO / "live.yaml"), "--dry-run")
+    plan = invoke("evaluate", str(evaluation_dir / "live.yaml"), "--dry-run")
     assert plan.exit_code == 0 and json.loads(plan.stdout)["live_target"]
     path = str(tmp_path / "approved.json")
     assert invoke("evaluate", suite, "--offline", "--approve-baseline", path).exit_code == 0
@@ -207,10 +215,10 @@ def test_cli_lifecycle_and_held_out_validation(tmp_path):
     result = invoke("benchmark", suite, "--format", "json")
     assert json.loads(result.stdout)["aggregates"]["latency_ms"]["percentiles"]["p50"] == 50
     assert invoke("evaluate", suite, "--split", "held_out").exit_code == 2
-    assert invoke("evaluate", str(DEMO / "live.yaml")).exit_code == 2
-    spec = load_suite(DEMO / "suite.yaml").model_dump(mode="json")
-    spec["dataset"] = str(DEMO / "golden.json")
-    spec["adapter"]["target"] = str(DEMO / "trace.json")
+    assert invoke("evaluate", str(evaluation_dir / "live.yaml")).exit_code == 2
+    spec = load_suite(evaluation_dir / "suite.yaml").model_dump(mode="json")
+    spec["dataset"] = str(evaluation_dir / "golden.json")
+    spec["adapter"]["target"] = str(evaluation_dir / "trace.json")
     spec["thresholds"]["citation_correctness"] = 0.9
     policy = tmp_path / "suite.yaml"
     policy.write_text(yaml.safe_dump(spec))
