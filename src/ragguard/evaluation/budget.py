@@ -42,12 +42,16 @@ class Ledger:
                     and self.reserved + cost > b.max_cost_usd + 1e-12
                 ):
                     raise Exhausted
+                # Windows timers may wake one clock tick early. Reserve only at dispatch.
+                while delay > 0:
+                    await asyncio.sleep(delay)
+                    delay = self.next_slot - monotonic()
+                if monotonic() >= self.deadline:
+                    raise Exhausted
                 self.requests += 1
                 self.reserved += cost
                 if live:
-                    self.next_slot = monotonic() + delay + 1 / b.requests_per_second
-            if delay:
-                await asyncio.sleep(delay)
+                    self.next_slot = monotonic() + 1 / b.requests_per_second
             remaining = self.deadline - monotonic()
             if remaining <= 0:
                 raise Exhausted

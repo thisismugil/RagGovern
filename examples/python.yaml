@@ -1,0 +1,9 @@
+version: 1
+dataset: ../benchmarks/handbook.json
+adapter: {kind: python, target: "custom/handbook.py:answer"}
+metrics: [recall_at_k, precision_at_k, token_f1, latency_ms, citation_correctness]
+k: 1
+minimum_samples: 4
+thresholds: {recall_at_k: 0.9, token_f1: 0.9}
+regression_tolerance: {recall_at_k: 0.02, token_f1: 0.02}
+budget: {max_requests: 4, concurrency: 1, time_budget_s: 15}

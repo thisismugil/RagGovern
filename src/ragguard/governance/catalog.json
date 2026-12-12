@@ -1,0 +1,619 @@
+{
+  "version": 1,
+  "controls": [
+    {
+      "id": "ACC01",
+      "domain": "accountability",
+      "objective": "Assign decision rights",
+      "requirement": "Record the intended purpose, accountable owner and review mandate.",
+      "risks": [
+        "Unowned decisions"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "mandate"
+      ],
+      "procedure": "Match the signed mandate to the named owner and purpose.",
+      "method": "combined",
+      "frequency_days": 90,
+      "owner_role": "System sponsor",
+      "severity": "high",
+      "automation": "semi-automated",
+      "remediation": "Obtain a signed mandate and register its scope.",
+      "tracks": [
+        "inventory"
+      ],
+      "test": {
+        "all_of": [
+          {
+            "fact": "system.owner",
+            "op": "present"
+          },
+          {
+            "fact": "system.purpose",
+            "op": "present"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ARC01",
+      "domain": "architecture",
+      "objective": "Document grounding",
+      "requirement": "Trace retrieval to generation in the reviewed design.",
+      "risks": [
+        "Disconnected context"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "architecture_review"
+      ],
+      "procedure": "Compare the approved data flow with the static grounding path.",
+      "method": "combined",
+      "frequency_days": 90,
+      "owner_role": "Architect",
+      "severity": "high",
+      "automation": "semi-automated",
+      "remediation": "Review the context path and record dynamic edges.",
+      "tracks": [
+        "retrieval",
+        "embedding",
+        "prompts"
+      ],
+      "test": {
+        "fact": "grounding",
+        "value": "traced"
+      }
+    },
+    {
+      "id": "MOD01",
+      "domain": "models",
+      "objective": "Restrict model selection",
+      "requirement": "Use only approved model identifiers and providers.",
+      "risks": [
+        "Unapproved processing"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "model_approval"
+      ],
+      "procedure": "Reconcile the approval record with all observed and declared models and both allowlists.",
+      "method": "combined",
+      "frequency_days": 90,
+      "owner_role": "Model owner",
+      "severity": "high",
+      "automation": "semi-automated",
+      "remediation": "Reconcile the deployment inventory and renew model approvals.",
+      "tracks": [
+        "models",
+        "embedding"
+      ],
+      "test": {
+        "fact": "approved",
+        "value": true
+      }
+    },
+    {
+      "id": "MOD02",
+      "domain": "models",
+      "objective": "Track revisions",
+      "requirement": "Record a revision for every inventoried model.",
+      "risks": [
+        "Silent model drift"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "revision_inventory"
+      ],
+      "procedure": "Check each distinct role and identifier for a revision.",
+      "method": "predicate",
+      "frequency_days": 90,
+      "owner_role": "ML lead",
+      "severity": "high",
+      "automation": "automated",
+      "remediation": "Pin revisions and preserve the revision history.",
+      "tracks": [
+        "models",
+        "embedding"
+      ],
+      "test": {
+        "fact": "versioned",
+        "value": true
+      }
+    },
+    {
+      "id": "DAT01",
+      "domain": "data",
+      "objective": "Preserve lineage",
+      "requirement": "Trace source, transformations and index release for indexed data.",
+      "risks": [
+        "Untraceable records"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "lineage"
+      ],
+      "procedure": "Sample index entries and trace them to original records and transformations.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Data steward",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Record ingestion identifiers and transformation history.",
+      "tracks": [
+        "embedding",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "KB01",
+      "domain": "knowledge_base",
+      "objective": "Authorize sources",
+      "requirement": "Obtain source owner approval before indexing.",
+      "risks": [
+        "Unauthorized ingestion"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "source_authorization"
+      ],
+      "procedure": "Match indexed collections to signed source permissions.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Knowledge steward",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Quarantine unapproved sources and document permissions.",
+      "tracks": [
+        "retrieval"
+      ]
+    },
+    {
+      "id": "KB02",
+      "domain": "knowledge_base",
+      "objective": "Refresh documents",
+      "requirement": "Revalidate currency and retire stale records.",
+      "risks": [
+        "Outdated advice"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "freshness_review"
+      ],
+      "procedure": "Compare sampled publication and withdrawal dates to the refresh schedule.",
+      "method": "inspection",
+      "frequency_days": 30,
+      "owner_role": "Knowledge steward",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Reindex refreshed documents and test deletions.",
+      "tracks": [
+        "retrieval"
+      ]
+    },
+    {
+      "id": "RET01",
+      "domain": "retrieval",
+      "objective": "Restrict retrieval",
+      "requirement": "Enforce document and tenant access restrictions.",
+      "risks": [
+        "Cross-tenant disclosure"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "access_review"
+      ],
+      "procedure": "Review negative access tests and inspect reported disabled access controls.",
+      "method": "combined",
+      "frequency_days": 90,
+      "owner_role": "Access owner",
+      "severity": "critical",
+      "automation": "semi-automated",
+      "remediation": "Enforce authorization before retrieval and repeat isolation tests.",
+      "tracks": [
+        "retrieval",
+        "security"
+      ],
+      "test": {
+        "fact": "security.SG009",
+        "value": "passed"
+      }
+    },
+    {
+      "id": "GEN01",
+      "domain": "generation",
+      "objective": "Enforce quality thresholds",
+      "requirement": "Meet all selected metric minima on complete evaluation evidence.",
+      "risks": [
+        "Incorrect answers"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "evaluation"
+      ],
+      "procedure": "Check observed means and coverage against each configured minimum.",
+      "method": "predicate",
+      "frequency_days": 90,
+      "owner_role": "Evaluation lead",
+      "severity": "high",
+      "automation": "automated",
+      "remediation": "Investigate failing cases and rerun the approved dataset.",
+      "tracks": [
+        "models",
+        "baseline",
+        "retrieval",
+        "prompts"
+      ],
+      "test": {
+        "fact": "quality",
+        "value": true
+      }
+    },
+    {
+      "id": "GEN02",
+      "domain": "generation",
+      "objective": "Track prompt versions",
+      "requirement": "Identify and review the deployed prompt revision.",
+      "risks": [
+        "Prompt drift"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "prompt_revision"
+      ],
+      "procedure": "Compare the recorded template digest to the approved release.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Prompt owner",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Version the prompt and record reviewer decisions.",
+      "tracks": [
+        "prompts"
+      ]
+    },
+    {
+      "id": "PRI01",
+      "domain": "privacy",
+      "objective": "Limit retention",
+      "requirement": "Document retention and deletion across the retrieval pipeline.",
+      "risks": [
+        "Personal data exposure"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "deletion_review"
+      ],
+      "procedure": "Inspect deletion tests across stores, caches and logs.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Privacy lead",
+      "severity": "critical",
+      "automation": "manual",
+      "remediation": "Test deletion propagation and document retention limits.",
+      "tracks": [
+        "security",
+        "retrieval"
+      ]
+    },
+    {
+      "id": "SEC01",
+      "domain": "security",
+      "objective": "Prevent prohibited settings",
+      "requirement": "Exclude configurations forbidden by deployment policy.",
+      "risks": [
+        "Unsafe configuration"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "configuration_scan"
+      ],
+      "procedure": "Compare each visible configured property with prohibited values.",
+      "method": "predicate",
+      "frequency_days": 90,
+      "owner_role": "Security lead",
+      "severity": "critical",
+      "automation": "automated",
+      "remediation": "Correct prohibited values and resolve missing settings.",
+      "tracks": [
+        "security",
+        "dependencies"
+      ],
+      "test": {
+        "fact": "configuration",
+        "value": true
+      }
+    },
+    {
+      "id": "REL01",
+      "domain": "reliability",
+      "objective": "Set request deadlines",
+      "requirement": "Require visible timeouts on assessed model calls.",
+      "risks": [
+        "Resource exhaustion"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "static_scan"
+      ],
+      "procedure": "Inspect RG001 coverage and request deadline findings.",
+      "method": "predicate",
+      "frequency_days": 90,
+      "owner_role": "Service owner",
+      "severity": "high",
+      "automation": "automated",
+      "remediation": "Configure and test request deadlines.",
+      "tracks": [
+        "models",
+        "dependencies"
+      ],
+      "test": {
+        "fact": "static.RG001",
+        "value": "passed"
+      }
+    },
+    {
+      "id": "TRA01",
+      "domain": "transparency",
+      "objective": "Explain attribution",
+      "requirement": "Provide reviewable references for generated claims.",
+      "risks": [
+        "Misleading sourcing"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "attribution_review"
+      ],
+      "procedure": "Sample answers and validate references against the cited records.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Product lead",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Repair references and document unsupported claims.",
+      "tracks": [
+        "retrieval",
+        "prompts"
+      ]
+    },
+    {
+      "id": "HUM01",
+      "domain": "human_oversight",
+      "objective": "Enable human review",
+      "requirement": "Provide reviewers with authority and a usable escalation path.",
+      "risks": [
+        "Unchallenged automation"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "human_review"
+      ],
+      "procedure": "Inspect escalation decisions and verify override exercises.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Operations lead",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Assign reviewers and rehearse escalation.",
+      "tracks": [
+        "models",
+        "prompts"
+      ]
+    },
+    {
+      "id": "CHG01",
+      "domain": "change_management",
+      "objective": "Approve changes",
+      "requirement": "Obtain approval for changes before rollout.",
+      "risks": [
+        "Unapproved deployment"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "change_approval"
+      ],
+      "procedure": "Reconcile deployed versions with signed change tickets.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Release manager",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Pause rollout pending review of the change record.",
+      "tracks": [
+        "models",
+        "embedding",
+        "prompts",
+        "retrieval",
+        "baseline",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "CHG02",
+      "domain": "change_management",
+      "objective": "Rehearse rollback",
+      "requirement": "Maintain a tested restoration procedure.",
+      "risks": [
+        "Failed recovery"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "rollback_test"
+      ],
+      "procedure": "Inspect recovery logs against the last known good release.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Release manager",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Exercise restoration and record recovery time.",
+      "tracks": [
+        "models",
+        "embedding",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "INC01",
+      "domain": "incident_management",
+      "objective": "Report incidents",
+      "requirement": "Assign notification duties and escalation deadlines.",
+      "risks": [
+        "Late response"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "incident_exercise"
+      ],
+      "procedure": "Inspect notification timestamps in an exercise or incident.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Incident lead",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Update escalation contacts and repeat the exercise.",
+      "tracks": [
+        "security"
+      ]
+    },
+    {
+      "id": "SUP01",
+      "domain": "third_party",
+      "objective": "Review suppliers",
+      "requirement": "Review supplier terms and service dependencies.",
+      "risks": [
+        "Supplier disruption"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "supplier_review"
+      ],
+      "procedure": "Match dependency records to dated supplier decisions.",
+      "method": "inspection",
+      "frequency_days": 90,
+      "owner_role": "Procurement lead",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Obtain terms and record fallback arrangements.",
+      "tracks": [
+        "dependencies",
+        "models"
+      ]
+    },
+    {
+      "id": "MON01",
+      "domain": "monitoring",
+      "objective": "Track open exposure",
+      "requirement": "Keep measured risk within the approved limit.",
+      "risks": [
+        "Unmanaged residual exposure"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "risk_register"
+      ],
+      "procedure": "Compare the highest available exposure to appetite and inspect register completeness.",
+      "method": "predicate",
+      "frequency_days": 30,
+      "owner_role": "Risk lead",
+      "severity": "high",
+      "automation": "automated",
+      "remediation": "Review provisional ratings and treat excessive exposure.",
+      "tracks": [
+        "risks",
+        "security"
+      ],
+      "test": {
+        "fact": "risk_limit",
+        "value": true
+      }
+    },
+    {
+      "id": "MON02",
+      "domain": "monitoring",
+      "objective": "Review performance drift",
+      "requirement": "Review baseline shifts and corrective actions on schedule.",
+      "risks": [
+        "Undetected degradation"
+      ],
+      "applicability": {
+        "fact": "system.id",
+        "op": "present"
+      },
+      "expected": [
+        "monitoring_review"
+      ],
+      "procedure": "Inspect successive evaluations and follow up adverse trends.",
+      "method": "inspection",
+      "frequency_days": 30,
+      "owner_role": "Evaluation lead",
+      "severity": "high",
+      "automation": "manual",
+      "remediation": "Document trend reviews and retest remediation.",
+      "tracks": [
+        "baseline",
+        "models"
+      ]
+    }
+  ]
+}

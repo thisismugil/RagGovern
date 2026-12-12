@@ -1,0 +1,8 @@
+version: 1
+project_id: handbook-demo
+profile: comprehensive-assurance
+suite: trace.yaml
+governance: governance.yaml
+minimum: {retrieval: 85}
+weights: {security: 2, retrieval: 2}
+required_controls: [RET01, GEN01, CHG01]

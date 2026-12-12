@@ -1,0 +1,44 @@
+[
+  {
+    "id": "leave",
+    "keywords": [
+      "when",
+      "does",
+      "leave",
+      "reset?"
+    ],
+    "text": "January"
+  },
+  {
+    "id": "travel",
+    "keywords": [
+      "who",
+      "approves",
+      "travel?"
+    ],
+    "text": "Department lead"
+  },
+  {
+    "id": "help",
+    "keywords": [
+      "where",
+      "can",
+      "i",
+      "request",
+      "a",
+      "laptop?"
+    ],
+    "text": "Service desk"
+  },
+  {
+    "id": "expenses",
+    "keywords": [
+      "how",
+      "long",
+      "are",
+      "expenses",
+      "retained?"
+    ],
+    "text": "Seven years"
+  }
+]

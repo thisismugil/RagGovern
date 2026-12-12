@@ -5,7 +5,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from .assessment import Assessment, Difference, Plan, Workflow
     from .evaluation import EvaluationReport
+    from .governance import Report
+    from .governance.policy import Profile
     from .security import SecurityPolicy, SecurityReport
 
 from .adapters import AssessmentEngine, ReportExporter, Rule, Scanner
@@ -121,6 +124,43 @@ class RAGGuard:
         from .security import SecurityPolicy, assess_security
 
         return assess_security(self.settings, policy or SecurityPolicy(), base=base)
+
+    @staticmethod
+    def govern(policy: Path | str, profile: "Profile" = "production", **options: Any) -> "Report":
+        """Assess local Stage 1–3 reports and governance records."""
+        from .governance import AssuranceRunner
+
+        return AssuranceRunner(policy, profile).run(**options)
+
+    @staticmethod
+    def assess(
+        project: Path | str = ".", workflow: "Workflow|Path|str|None" = None, **options: Any
+    ) -> "Assessment":
+        from .assessment import AssessmentOrchestrator
+
+        return AssessmentOrchestrator(workflow).run(project, **options)
+
+    @staticmethod
+    def recommend(run: "Assessment") -> "Plan":
+        return run.plan
+
+    @staticmethod
+    def report(
+        run: "Assessment", fmt: str = "text", *, executive: bool = False, output: Path | None = None
+    ) -> str:
+        from .assessment import render
+        from .security.io import write_new
+
+        text = render(run, fmt, executive=executive)
+        if output:
+            write_new(output, text)
+        return text
+
+    @staticmethod
+    def compare(before: "Assessment", after: "Assessment", tolerance: float = 0) -> "Difference":
+        from .assessment import compare
+
+        return compare(before, after, tolerance)
 
     def rules(self) -> tuple[RuleInfo, ...]:
         return tuple(r.info for r in self.registry.rules)

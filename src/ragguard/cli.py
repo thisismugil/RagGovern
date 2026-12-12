@@ -10,9 +10,11 @@ from rich.console import Console
 from rich.table import Table
 
 from . import RAGGuard, __version__
+from .assessment.cli import install as install_assessment
 from .cli_common import Format, boundary
 from .console_report import describe_grounding, render_scan
 from .evaluation.cli import install_commands
+from .governance.cli import install as install_governance
 from .models import Severity, Status
 from .security.cli import install as install_security
 
@@ -21,6 +23,8 @@ config_app = typer.Typer(no_args_is_help=True)
 app.add_typer(config_app, name="config")
 install_commands(app)
 install_security(app)
+install_governance(app)
+install_assessment(app)
 PathArg = Annotated[Path | None, typer.Argument(help="Local project directory")]
 ConfigOption = Annotated[
     Path | None, typer.Option("--config", "-c", help="Operator configuration file")

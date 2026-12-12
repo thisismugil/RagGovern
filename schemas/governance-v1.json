@@ -1,0 +1,1169 @@
+{
+  "$defs": {
+    "Assignment": {
+      "additionalProperties": false,
+      "properties": {
+        "owner": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "status": {
+          "default": "open",
+          "enum": [
+            "open",
+            "in_progress",
+            "remediated",
+            "accepted"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "frequency_days": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frequency Days"
+        },
+        "evidence": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "applies_when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Assignment",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fact"
+        },
+        "op": {
+          "default": "eq",
+          "enum": [
+            "eq",
+            "ne",
+            "gte",
+            "lte",
+            "in",
+            "subset",
+            "present",
+            "excludes"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "all_of": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "All Of",
+          "type": "array"
+        },
+        "any_of": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "title": "Any Of",
+          "type": "array"
+        },
+        "negate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Condition",
+      "type": "object"
+    },
+    "Control": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "domain": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Domain",
+          "type": "string"
+        },
+        "objective": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "requirement": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Requirement",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Risks",
+          "type": "array"
+        },
+        "applicability": {
+          "$ref": "#/$defs/Condition"
+        },
+        "expected": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Expected",
+          "type": "array"
+        },
+        "procedure": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Procedure",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "inspection",
+            "predicate",
+            "combined"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "frequency_days": {
+          "default": 90,
+          "exclusiveMinimum": 0,
+          "title": "Frequency Days",
+          "type": "integer"
+        },
+        "owner_role": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "default": "high"
+        },
+        "automation": {
+          "enum": [
+            "manual",
+            "automated",
+            "semi-automated"
+          ],
+          "title": "Automation",
+          "type": "string"
+        },
+        "remediation": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Remediation",
+          "type": "string"
+        },
+        "test": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tracks": {
+          "items": {
+            "enum": [
+              "models",
+              "embedding",
+              "retrieval",
+              "prompts",
+              "dependencies",
+              "baseline",
+              "policies",
+              "inventory",
+              "security",
+              "risks"
+            ],
+            "type": "string"
+          },
+          "title": "Tracks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "domain",
+        "objective",
+        "requirement",
+        "risks",
+        "expected",
+        "procedure",
+        "method",
+        "owner_role",
+        "automation",
+        "remediation"
+      ],
+      "title": "Control",
+      "type": "object"
+    },
+    "ExceptionApproval": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "system": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "System",
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "development",
+            "staging",
+            "production"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "justification": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Justification",
+          "type": "string"
+        },
+        "approver": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Approver",
+          "type": "string"
+        },
+        "approved": {
+          "format": "date",
+          "title": "Approved",
+          "type": "string"
+        },
+        "expires": {
+          "format": "date",
+          "title": "Expires",
+          "type": "string"
+        }
+      },
+      "required": [
+        "control",
+        "system",
+        "profile",
+        "justification",
+        "approver",
+        "approved",
+        "expires"
+      ],
+      "title": "ExceptionApproval",
+      "type": "object"
+    },
+    "Inputs": {
+      "additionalProperties": false,
+      "properties": {
+        "static": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Static"
+        },
+        "scanned_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scanned On"
+        },
+        "evaluation": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluation"
+        },
+        "security": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Security"
+        },
+        "risk_register": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risk Register"
+        },
+        "tracked": {
+          "additionalProperties": {
+            "items": {
+              "format": "path",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "models",
+              "embedding",
+              "retrieval",
+              "prompts",
+              "dependencies",
+              "baseline",
+              "policies",
+              "inventory",
+              "security",
+              "risks"
+            ]
+          },
+          "title": "Tracked",
+          "type": "object"
+        }
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "ModelEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "generation",
+            "embedding",
+            "reranker",
+            "classifier",
+            "evaluator"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Identifier"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "deployment": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deployment"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License"
+        },
+        "approved_usage": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Approved Usage",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "evaluations": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evaluations",
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Changes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "ModelEntry",
+      "type": "object"
+    },
+    "Sampling": {
+      "additionalProperties": false,
+      "properties": {
+        "population": {
+          "exclusiveMinimum": 0,
+          "title": "Population",
+          "type": "integer"
+        },
+        "size": {
+          "exclusiveMinimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "method": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "population",
+        "size",
+        "method"
+      ],
+      "title": "Sampling",
+      "type": "object"
+    },
+    "Settings": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_models": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Approved Models",
+          "type": "array"
+        },
+        "approved_providers": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Approved Providers",
+          "type": "array"
+        },
+        "prohibited": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,90}$": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "type": "array"
+            }
+          },
+          "title": "Prohibited",
+          "type": "object"
+        },
+        "thresholds": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,90}$": {
+              "type": "number"
+            }
+          },
+          "title": "Thresholds",
+          "type": "object"
+        },
+        "max_risk": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Risk"
+        },
+        "require_owners": {
+          "default": true,
+          "title": "Require Owners",
+          "type": "boolean"
+        },
+        "required": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Required"
+        },
+        "assignments": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,90}$": {
+              "$ref": "#/$defs/Assignment"
+            }
+          },
+          "title": "Assignments",
+          "type": "object"
+        },
+        "deployment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "minimum_observations": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Minimum Observations",
+          "type": "integer"
+        },
+        "minimum_evidence": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Minimum Evidence",
+          "type": "integer"
+        },
+        "weights": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,90}$": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          },
+          "title": "Weights",
+          "type": "object"
+        },
+        "interval_days": {
+          "default": 30,
+          "maximum": 3650,
+          "minimum": 1,
+          "title": "Interval Days",
+          "type": "integer"
+        },
+        "retention_days": {
+          "default": 365,
+          "exclusiveMinimum": 0,
+          "title": "Retention Days",
+          "type": "integer"
+        },
+        "freshness_days": {
+          "default": 90,
+          "exclusiveMinimum": 0,
+          "title": "Freshness Days",
+          "type": "integer"
+        },
+        "minimum_coverage": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Minimum Coverage",
+          "type": "number"
+        }
+      },
+      "title": "Settings",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "Submission": {
+      "additionalProperties": false,
+      "properties": {
+        "control": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Control",
+          "type": "string"
+        },
+        "kind": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "observed": {
+          "format": "date",
+          "title": "Observed",
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "design",
+            "operation",
+            "improvement"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "decision": {
+          "default": "observed",
+          "enum": [
+            "approved",
+            "rejected",
+            "observed"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer"
+        },
+        "independent_reference": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Independent Reference"
+        },
+        "sampling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sampling"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "control",
+        "kind",
+        "path",
+        "observed",
+        "phase"
+      ],
+      "title": "Submission",
+      "type": "object"
+    },
+    "System": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Purpose"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "business_context": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Business Context"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "development",
+                "staging",
+                "production"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "user_groups": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "User Groups",
+          "type": "array"
+        },
+        "criticality": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Criticality"
+        },
+        "classifications": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Classifications",
+          "type": "array"
+        },
+        "geography": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Geography",
+          "type": "array"
+        },
+        "dependencies": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "lifecycle": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lifecycle"
+        },
+        "jurisdiction": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jurisdiction"
+        },
+        "organization_role": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Organization Role"
+        },
+        "high_risk": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High Risk"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "System",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "system": {
+      "$ref": "#/$defs/System"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelEntry"
+      },
+      "title": "Models",
+      "type": "array"
+    },
+    "inputs": {
+      "$ref": "#/$defs/Inputs"
+    },
+    "controls": {
+      "items": {
+        "$ref": "#/$defs/Control"
+      },
+      "title": "Controls",
+      "type": "array"
+    },
+    "catalogs": {
+      "items": {
+        "format": "path",
+        "type": "string"
+      },
+      "title": "Catalogs",
+      "type": "array"
+    },
+    "profiles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Settings"
+      },
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "development",
+          "staging",
+          "production"
+        ]
+      },
+      "title": "Profiles",
+      "type": "object"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Submission"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "exceptions": {
+      "items": {
+        "$ref": "#/$defs/ExceptionApproval"
+      },
+      "title": "Exceptions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "system",
+    "profiles"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "mappings": [
+    {
+      "framework": "NIST AI RMF",
+      "edition": "1.0",
+      "identifier": "GOVERN",
+      "type": "voluntary guidance",
+      "controls": [
+        "ACC01",
+        "MON02"
+      ],
+      "rationale": "Accountability and ongoing reviews support organizational risk governance.",
+      "condition": "Organizations using AI risk management guidance.",
+      "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10"
+    },
+    {
+      "framework": "NIST AI 600-1",
+      "edition": "2024",
+      "identifier": "Generative AI Profile",
+      "type": "voluntary guidance",
+      "controls": [
+        "GEN01",
+        "TRA01"
+      ],
+      "rationale": "Quality tests and source checks inform review of generated claims.",
+      "condition": "Generative systems producing sourced responses.",
+      "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence"
+    },
+    {
+      "framework": "ISO/IEC 42001",
+      "edition": "2023",
+      "identifier": "AI management system",
+      "type": "management system standard",
+      "controls": [
+        "ACC01",
+        "CHG01",
+        "MON02"
+      ],
+      "rationale": "Defined responsibilities and review cycles support management system practices.",
+      "condition": "Organizations scoping an AI management system.",
+      "url": "https://www.iso.org/standard/81230.html"
+    },
+    {
+      "framework": "ISO/IEC 23894",
+      "edition": "2023",
+      "identifier": "AI risk management",
+      "type": "voluntary guidance",
+      "controls": [
+        "MON01"
+      ],
+      "rationale": "Tracking exposure informs risk treatment decisions.",
+      "condition": "Organizations managing AI risks.",
+      "url": "https://www.iso.org/standard/77304.html"
+    },
+    {
+      "framework": "OWASP Top 10 for LLM Applications",
+      "edition": "2025",
+      "identifier": "LLM08:2025",
+      "type": "voluntary guidance",
+      "controls": [
+        "RET01",
+        "KB01"
+      ],
+      "rationale": "Access checks and source authorization address vector store exposure.",
+      "condition": "Systems using vector or embedding stores.",
+      "url": "https://genai.owasp.org/llm-top-10/"
+    },
+    {
+      "framework": "EU AI Act",
+      "edition": "Regulation (EU) 2024/1689",
+      "identifier": "Article 26(2)",
+      "type": "legal obligation",
+      "controls": [
+        "HUM01"
+      ],
+      "rationale": "Oversight records may inform a deployer review of assigned human oversight.",
+      "condition": "Check jurisdiction, intended use, high-risk classification, deployer role, effective dates and exceptions with counsel.",
+      "url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26"
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "$defs": {
+    "Priorities": {
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "default": 4,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Severity",
+          "type": "number"
+        },
+        "control": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Control",
+          "type": "number"
+        },
+        "exposure": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Exposure",
+          "type": "number"
+        },
+        "effort": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Effort",
+          "type": "number"
+        },
+        "impact": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Impact",
+          "type": "number"
+        },
+        "immediate": {
+          "default": 15,
+          "title": "Immediate",
+          "type": "integer"
+        },
+        "short_term": {
+          "default": 8,
+          "title": "Short Term",
+          "type": "integer"
+        },
+        "appetite": {
+          "$ref": "#/$defs/Severity",
+          "default": "high"
+        }
+      },
+      "title": "Priorities",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "profile": {
+      "default": "development",
+      "enum": [
+        "development",
+        "pre-production",
+        "production-readiness",
+        "security-assessment",
+        "governance-review",
+        "comprehensive-assurance"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Id"
+    },
+    "engines": {
+      "anyOf": [
+        {
+          "items": {
+            "enum": [
+              "static",
+              "evaluation",
+              "security",
+              "risk",
+              "governance"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Engines"
+    },
+    "suite": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suite"
+    },
+    "baseline": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baseline"
+    },
+    "security": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Security"
+    },
+    "risk": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk"
+    },
+    "governance": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Governance"
+    },
+    "governance_profile": {
+      "default": "production",
+      "enum": [
+        "development",
+        "staging",
+        "production"
+      ],
+      "title": "Governance Profile",
+      "type": "string"
+    },
+    "scan_config": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scan Config"
+    },
+    "tracking": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tracking"
+    },
+    "plugins": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+        "type": "string"
+      },
+      "title": "Plugins",
+      "type": "array"
+    },
+    "time_budget_s": {
+      "default": 300,
+      "exclusiveMinimum": 0,
+      "maximum": 86400,
+      "title": "Time Budget S",
+      "type": "number"
+    },
+    "concurrency": {
+      "default": 1,
+      "maximum": 16,
+      "minimum": 1,
+      "title": "Concurrency",
+      "type": "integer"
+    },
+    "weights": {
+      "additionalProperties": {
+        "exclusiveMinimum": 0,
+        "maximum": 100,
+        "type": "number"
+      },
+      "propertyNames": {
+        "enum": [
+          "architecture",
+          "retrieval",
+          "generation",
+          "security",
+          "privacy",
+          "reliability",
+          "governance",
+          "evidence"
+        ]
+      },
+      "title": "Weights",
+      "type": "object"
+    },
+    "minimum": {
+      "additionalProperties": {
+        "maximum": 100,
+        "minimum": 0,
+        "type": "number"
+      },
+      "propertyNames": {
+        "enum": [
+          "architecture",
+          "retrieval",
+          "generation",
+          "security",
+          "privacy",
+          "reliability",
+          "governance",
+          "evidence"
+        ]
+      },
+      "title": "Minimum",
+      "type": "object"
+    },
+    "required_controls": {
+      "items": {
+        "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+        "type": "string"
+      },
+      "title": "Required Controls",
+      "type": "array"
+    },
+    "priorities": {
+      "$ref": "#/$defs/Priorities"
+    },
+    "correlations": {
+      "patternProperties": {
+        "^[A-Za-z0-9_.-]{1,90}$": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_.-]{1,90}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Correlations",
+      "type": "object"
+    },
+    "fail_static": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Severity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "Workflow",
+  "type": "object"
+}

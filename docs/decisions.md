@@ -23,3 +23,7 @@ Passive security assessment uses a dedicated rule profile, reusing the static sc
 ## ADR 006 · Separate business decisions from technical findings
 
 The register derives identities from scope, component and risk family. Business ratings, acceptance and verified closure are human inputs. Controls contribute to residual ratings only with effectiveness evidence or a documented approved assumption. Missing findings alone leave closure unverified.
+
+## ADR 007 · Keep assurance separate from evidence collection
+
+The runner consumes versioned local reports. A policy is an operator-authorized list of inputs and typed predicates. It cannot dispatch live requests. Store document digests and decisions, leave original files under organizational custody and rehash only operator-authorized locations. Treat signatures, authority and sample representativeness as human review questions. Exceptions affect the deployment gate only. Period testing requires distinct dated evidence and a bounded review gap.

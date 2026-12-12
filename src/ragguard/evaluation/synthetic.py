@@ -44,7 +44,8 @@ async def generate_dataset(
     selected = random.Random(seed).sample(sorted(sources, key=lambda d: d.id or ""), count)
     cases = []
     for source in selected:
-        assert source.id and source.text
+        if not source.id or not source.text:
+            raise ConfigurationError("Incomplete source.")
         data = json.dumps({"source": source.id, "text": source.text})
 
         async def draft(payload: str = data) -> Draft:

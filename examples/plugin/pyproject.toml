@@ -1,0 +1,11 @@
+[build-system]
+requires=["hatchling>=1.25"]
+build-backend="hatchling.build"
+[project]
+name="ragguard-handbook-extension"
+version="1.0.0"
+dependencies=["RagGovern>=0.6,<1"]
+[project.entry-points."ragguard.plugins"]
+handbook="handbook_extension:plugin"
+[tool.hatch.build.targets.wheel]
+packages=["handbook_extension"]

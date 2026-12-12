@@ -3,8 +3,10 @@
 import asyncio
 import importlib.util
 import inspect
+import ipaddress
 import json
 import os
+import socket
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -168,7 +170,19 @@ class LlamaIndexAdapter:
 
 
 def endpoint(url: str) -> str:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        if (
+            parts.port == 0
+            or any(c.isspace() or not c.isprintable() for c in url)
+            or "\\" in url
+            or "%" in parts.netloc
+            or "@" in parts.netloc
+            or not parts.netloc.isascii()
+        ):
+            raise ValueError
+    except ValueError:
+        raise ConfigurationError("Malformed endpoint authority.") from None
     if (
         parts.scheme not in {"http", "https"}
         or not parts.hostname
@@ -182,7 +196,26 @@ def endpoint(url: str) -> str:
         )
     if parts.scheme == "http" and parts.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ConfigurationError("Remote endpoints require HTTPS.")
+    try:
+        literal = ipaddress.ip_address(parts.hostname)
+    except ValueError:
+        return url
+    if parts.hostname not in {"127.0.0.1", "::1"} and (
+        not literal.is_global or literal.is_multicast
+    ):
+        raise ConfigurationError("Non-public remote address blocked.")
     return url
+
+
+async def destination(host: str, port: int) -> str:
+    """Resolve once, reject mixed private answers, then connect to the checked IP."""
+    if host in {"localhost", "127.0.0.1", "::1"}:
+        return "127.0.0.1" if host == "localhost" else host
+    records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = [ipaddress.ip_address(str(record[4][0])) for record in records]
+    if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
+        raise ConfigurationError("Remote endpoint did not resolve exclusively to public addresses.")
+    return str(addresses[0])
 
 
 def credential(name: str | None) -> str | None:
@@ -198,14 +231,24 @@ async def post_json(
         httpx = importlib.import_module("httpx")
     except ImportError:
         raise ConfigurationError("Install RagGovern[http] for live HTTP integrations.") from None
+    target = httpx.URL(endpoint(url))
+    async with asyncio.timeout(timeout):
+        address = await destination(target.host, target.port or 443)
+    headers = {**headers, "Host": target.netloc.decode("ascii"), "Accept-Encoding": "identity"}
     async with httpx.AsyncClient(
         timeout=timeout, follow_redirects=False, trust_env=False
     ) as client:
         try:
             async with client.stream(
-                "POST", endpoint(url), json=payload, headers=headers
+                "POST",
+                target.copy_with(host=address),
+                json=payload,
+                headers=headers,
+                extensions={"sni_hostname": target.host},
             ) as response:
                 response.raise_for_status()
+                if response.headers.get("content-encoding", "identity") != "identity":
+                    raise ValueError("Encoded response rejected.")
                 data = bytearray()
                 async for block in response.aiter_bytes():
                     data.extend(block)

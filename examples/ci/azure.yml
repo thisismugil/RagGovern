@@ -1,0 +1,28 @@
+trigger:
+  - main
+pr:
+  - main
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+  - bash: |
+      set -eu
+      python -m pip install 'RagGovern==0.6.0'
+      if [ "$BUILD_REASON" = PullRequest ]; then
+        python -P -m ragguard assess . --engine static --format json --output assessment.json
+      else
+        python -P -m ragguard assess . --workflow assurance.yaml --format json --output assessment.json
+      fi
+  - bash: python -P -m ragguard report assessment.json --format junit --output checks.xml
+    condition: always()
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: checks.xml
+  - publish: assessment.json
+    artifact: assurance
+    condition: always()

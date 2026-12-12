@@ -1,0 +1,19 @@
+-c pins.txt
+pytest
+ruff
+mypy
+types-PyYAML
+build
+hatchling
+httpx
+coverage
+bandit
+pip-audit
+detect-secrets
+twine
+cyclonedx-bom
+pydantic>=2.9,<3
+typer>=0.16,<1
+rich>=13,<16
+PyYAML>=6,<7
+packaging>=24,<28

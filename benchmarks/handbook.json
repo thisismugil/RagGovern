@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "dataset_version": "handbook-1",
+  "origin": "golden",
+  "split": "development",
+  "cases": [
+    {
+      "case_id": "leave",
+      "query": "When does leave reset?",
+      "expected_answer": "January",
+      "relevant_documents": {
+        "leave": 1
+      },
+      "expected_citations": [
+        "leave"
+      ]
+    },
+    {
+      "case_id": "travel",
+      "query": "Who approves travel?",
+      "expected_answer": "Department lead",
+      "relevant_documents": {
+        "travel": 1
+      },
+      "expected_citations": [
+        "travel"
+      ]
+    },
+    {
+      "case_id": "help",
+      "query": "Where can I request a laptop?",
+      "expected_answer": "Service desk",
+      "relevant_documents": {
+        "help": 1
+      },
+      "expected_citations": [
+        "help"
+      ]
+    },
+    {
+      "case_id": "expenses",
+      "query": "How long are expenses retained?",
+      "expected_answer": "Seven years",
+      "relevant_documents": {
+        "expenses": 1
+      },
+      "expected_citations": [
+        "expenses"
+      ]
+    }
+  ]
+}

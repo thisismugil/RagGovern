@@ -10,7 +10,17 @@ def test_http_transport_no_redirect_and_timeout(monkeypatch):
     httpx = pytest.importorskip("httpx")
     observed = []
 
+    async def resolve(host, port):
+        assert host == "example.com" and port == 443
+        return "93.184.216.34"
+
+    monkeypatch.setattr("ragguard.evaluation.adapters.destination", resolve)
+
     def handle(req):
+        assert (
+            req.headers["Host"] == "example.com" and req.extensions["sni_hostname"] == "example.com"
+        )
+        assert req.url.host == "93.184.216.34"
         observed.append((str(req.url), json.loads(req.content)))
         if req.url.path == "/timeout":
             raise httpx.ReadTimeout("private-data")

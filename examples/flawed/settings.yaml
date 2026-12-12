@@ -1,0 +1,4 @@
+# Synthetic negative example for offline scanning only.
+tenant_isolation: false
+require_authentication: false
+retention_enabled: false

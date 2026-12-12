@@ -1,0 +1,19 @@
+version: 1
+system: {id: handbook, environment: production, purpose: Staff guidance, owner: Operations}
+models:
+  - {role: generation, identifier: handbook-v1, provider: local, revision: "1"}
+inputs:
+  tracked:
+    prompts: [prompt.txt]
+    dependencies: [../pyproject.toml]
+    retrieval: [custom/corpus.json]
+profiles:
+  production:
+    required: [RET01, GEN01, CHG01]
+    approved_models: [handbook-v1]
+    approved_providers: [local]
+    thresholds: {recall_at_k: 0.9, token_f1: 0.9}
+    assignments:
+      RET01: {owner: Data steward}
+      GEN01: {owner: Evaluation lead}
+      CHG01: {owner: Release manager}

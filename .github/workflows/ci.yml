@@ -1,5 +1,5 @@
 name: quality
-on: [push, pull_request]
+on: [push, pull_request, workflow_call]
 permissions:
   contents: read
 jobs:
@@ -11,8 +11,10 @@ jobs:
         python: ["3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev,http]"
@@ -20,12 +22,27 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip install --require-hashes -r ci/quality.lock
+      - run: python -m pip install --no-deps -e .
       - run: python -m ruff check .
       - run: python -m ruff format --check .
       - run: python -m mypy src
-      - run: python -m build
+      - run: python -m coverage run -m pytest
+      - run: python -m coverage report
+      - run: python -m coverage report --include="*/assessment/*,*/governance/assurance.py,*/security/runtime.py" --fail-under=85
+      - run: python -m bandit -r src -ll
+      - run: python ci/secrets.py
+      - run: python -m pip_audit -r ci/quality.lock --require-hashes --disable-pip
+      - run: python -m build --no-isolation
+      - run: python -m twine check --strict dist/*
+      - run: |
+          python -m venv /tmp/rg-wheel
+          /tmp/rg-wheel/bin/python -m pip install dist/*.whl
+          /tmp/rg-wheel/bin/python -P -m ragguard controls list
+          /tmp/rg-wheel/bin/python -P -m ragguard --version

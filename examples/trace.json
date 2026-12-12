@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "request": {
+        "case_id": "leave",
+        "query": "When does leave reset?"
+      },
+      "response": {
+        "answer": "January",
+        "model": "handbook-v1",
+        "documents": [
+          {
+            "id": "leave",
+            "text": "January"
+          }
+        ],
+        "citations": [
+          "leave"
+        ],
+        "latency_ms": 20
+      }
+    },
+    {
+      "request": {
+        "case_id": "travel",
+        "query": "Who approves travel?"
+      },
+      "response": {
+        "answer": "Department lead",
+        "model": "handbook-v1",
+        "documents": [
+          {
+            "id": "travel",
+            "text": "Department lead"
+          }
+        ],
+        "citations": [
+          "travel"
+        ],
+        "latency_ms": 30
+      }
+    },
+    {
+      "request": {
+        "case_id": "help",
+        "query": "Where can I request a laptop?"
+      },
+      "response": {
+        "answer": "Service desk",
+        "model": "handbook-v1",
+        "documents": [
+          {
+            "id": "help",
+            "text": "Service desk"
+          }
+        ],
+        "citations": [
+          "help"
+        ],
+        "latency_ms": 40
+      }
+    },
+    {
+      "request": {
+        "case_id": "expenses",
+        "query": "How long are expenses retained?"
+      },
+      "response": {
+        "answer": "One year",
+        "model": "handbook-v1",
+        "documents": [
+          {
+            "id": "draft",
+            "text": "One year"
+          }
+        ],
+        "citations": [
+          "draft"
+        ],
+        "latency_ms": 50
+      }
+    }
+  ]
+}

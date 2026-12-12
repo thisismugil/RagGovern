@@ -1,8 +1,54 @@
 # RagGovern
 
+**Local assessment and release checks for retrieval-augmented generation.** Run a source review on a pull request, replay a labeled dataset, connect security findings to business risks and test release controls against dated evidence. Export the same run for engineers and reviewers. No hosted service, database or telemetry is required.
+
+## Quick start for this checkout
+
+Use Python 3.11 or later. In a fresh virtual environment at the repository root, run the following commands. The install uses the local source, including features that have not yet shipped on PyPI.
+
+```console
+python -m pip install -e ".[dev,http]"
+python -P -m ragguard --version
+python -P -m ragguard init
+python -P -m ragguard assess examples/flawed --workflow examples/assessment.yaml --format json --output run.json
+```
+
+The offline example intentionally returns **exit 1**. It replays four synthetic handbook questions and checks a project with disabled tenant isolation. Keep the output and inspect the reasons.
+
+```console
+python -P -m ragguard report run.json --executive --format html --output executive.html
+python -P -m ragguard report run.json --format html --output engineering.html
+python -P -m ragguard recommend run.json --output plan.json --tracker tracking.json
+```
+
+For your own code, start with `python -P -m ragguard assess .`. This defaults to a local static assessment. Use a reviewed workflow to add the other engines. No profile enables live execution, model requests, plugins or active service checks. Use new filenames for subsequent reports.
+
+| Need | Guide |
+| --- | --- |
+| Profiles, SDK, scores, recommendations and commands | [Unified reference](docs/assessment.md) |
+| Run the four example applications | [Examples](examples/README.md) |
+| Plugin compatibility and trust | [Plugin guide](docs/plugins.md) |
+| Deployment gates and troubleshooting | [CI and operational guide](docs/operations.md) |
+| Build and prepare a release | [Release process](docs/release.md) |
+
+## How it works
+
 RagGovern is a Python CLI and SDK for inspecting and testing retrieval-augmented generation (RAG) applications. Use it to trace how documents reach a model, measure which documents a system retrieves, check generated answers and citations against reference data, and enforce quality thresholds in CI. It works with custom project layouts and applications behind an API.
 
 The static scanner reads local source files without starting the application. Its 12 rules flag issues such as missing timeouts and potentially sensitive logging, with locations, evidence and suggested actions. The evaluation engine scores individual test cases from recorded responses or an explicitly authorized live adapter. Each report shows what was measured, what evidence was missing and which acceptance thresholds failed.
+
+## Test governance controls
+
+A good answer score alone cannot tell you who approved a model, whether users can retrieve another team's records or whether a rollback has been tested. RagGovern connects local scan, evaluation, security and risk reports to 21 original controls across 16 domains. It reports technical outcomes, design approvals and operating evidence separately.
+
+```console
+python -P -m ragguard controls list
+python -P -m ragguard policy validate governance.yaml
+python -P -m ragguard govern governance.yaml --output assessment.json --evidence-output manifest.json
+python -P -m ragguard evidence verify manifest.json --policy governance.yaml
+```
+
+Start with the [policy and assurance guide](docs/governance.md) or run the [offline enterprise walkthrough](docs/enterprise-assessment.md). Only open policies you trust. They authorize local file reads. No governance command calls a model, starts an active test or grants certification.
 
 ## Install and run
 
@@ -92,7 +138,7 @@ Inspection covers Python sources, manifests, structured configuration, documenta
 | Command exit | Meaning |
 |---|---|
 | 0 | Command succeeded, below the configured finding threshold |
-| 1 | A finding reached the severity threshold |
+| 1 | Threshold or policy violation, incompatible comparison, or insufficient required evidence |
 | 2 | Invalid policy, argument or path |
 | 3 | Internal execution or rule error |
 

@@ -1,4 +1,48 @@
-# Static architecture and extension contracts
+# Architecture and extension contracts
+
+## Unified assessment
+
+```mermaid
+flowchart LR
+    Workflow --> Orchestrator
+    Orchestrator --> Static[Discover and scan]
+    Orchestrator --> Eval[Evaluate suite]
+    Orchestrator --> Security
+    Eval --> Security
+    Security --> Register[Risk register]
+    Static --> Assurance
+    Eval --> Assurance
+    Security --> Assurance
+    Register --> Assurance
+    Assurance --> Analysis[Issues, gates and coverage]
+    Analysis --> Plan[Prioritized actions]
+    Plan --> Report[Offline exports and comparison]
+```
+
+Edges into assurance and evaluation inputs into security are optional. Selecting risk requires security. The static engine shares discovery and graph construction. The orchestrator uses the typed results already in memory. Fresh results replace same-engine file references, including an explicit absence on skipped stages. Original per-engine observations remain in the technical JSON. No pass is inferred from engine completion.
+
+## Governance and assurance
+
+```mermaid
+flowchart LR
+  Scan[Static results] --> Facts
+  Eval[Evaluation report] --> Facts
+  Sec[Security report] --> Facts
+  Risk[Risk register] --> Facts
+  Facts --> Cards[System and model cards]
+  Facts --> Tests[Control predicates]
+  Catalog[Versioned controls and profiles] --> Tests
+  Tests --> Runner[AssuranceRunner]
+  Reviews[Design and operating reviews] --> Runner
+  Runner --> Evidence[Hashed manifest]
+  Runner --> Gates[Policy outcomes and exceptions]
+  Runner --> Coverage[Maturity by domain]
+  Runner --> Snapshots[Change and reassessment report]
+```
+
+The [governance guide](governance.md) documents the local trust boundary. The runner consumes exported reports and documents. It cannot invoke an adapter. Additional requirements enter through typed catalogs and the restricted fact language. Reference mappings are data and have no influence on gate outcomes.
+
+## Static analysis
 
 The CLI and Python SDK enter through `RAGGuard`. A scan produces one `Snapshot` and passes it to the assessment engine. Inspection stops at the snapshot. All locations are project-relative and Python line numbers are one-based and inclusive.
 

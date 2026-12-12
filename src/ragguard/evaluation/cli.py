@@ -215,7 +215,7 @@ def generate(
         if not spec.judge:
             raise ConfigurationError("Specify a generation model in the suite judge configuration.")
         try:
-            docs = TypeAdapter(list[Document]).validate_json(read_text(sources))
+            docs: list[Document] = TypeAdapter(list[Document]).validate_json(read_text(sources))
         except ValidationError as exc:
             raise invalid(exc, "source documents") from None
         data = asyncio.run(
